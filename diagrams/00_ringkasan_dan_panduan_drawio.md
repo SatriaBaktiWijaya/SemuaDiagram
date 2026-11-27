@@ -13,9 +13,9 @@ Seluruh diagram telah dipisahkan menjadi file `.md` tersendiri agar Anda dapat l
 | No | Nama Diagram | Path Berkas Markdown | Deskripsi Singkat |
 |:---:|:---|:---|:---|
 | 1 | **Use Case Diagram** | [01_use_case_diagram.md](file:///e:/Coding/PermodelanPerangkatLunak/diagrams/01_use_case_diagram.md) | Memodelkan interaksi 4 aktor (Admin, Marketing, Produksi, Pelanggan) dengan 8 use case, relasi `<<include>>`, dan `<<extend>>`. |
-| 2 | **Class Diagram** | [02_class_diagram.md](file:///e:/Coding/PermodelanPerangkatLunak/diagrams/02_class_diagram.md) | Memodelkan arsitektur MVC Laravel (Model Entitas, Controller, Atribut, Tipe Data, Metode, dan Kardinalitas Relasi). |
-| 3 | **Context Diagram (DFD L0)** | [03_context_diagram.md](file:///e:/Coding/PermodelanPerangkatLunak/diagrams/03_context_diagram.md) | Diagram Konteks sistem sentral (0.0) dengan aliran data masuk & keluar dari 5 terminator (Admin, Marketing, Produksi, Pelanggan, WhatsApp API). |
-| 4 | **Entity Relationship Diagram (ERD)** | [04_erd_diagram.md](file:///e:/Coding/PermodelanPerangkatLunak/diagrams/04_erd_diagram.md) | Skema relasional basis data MySQL lengkap dengan PK, FK, tipe data riil, dan kardinalitas relasi (1:N, 1:1). |
+| 2 | **Class Diagram** | [02_class_diagram.md](file:///e:/Coding/PermodelanPerangkatLunak/diagrams/02_class_diagram.md) | Memodelkan arsitektur MVC Laravel (Model Entitas, Controller dengan variabel dependensi, pewarisan dari atas ke bawah, tipe data, dan metode). |
+| 3 | **Context Diagram (DFD L0)** | [03_context_diagram.md](file:///e:/Coding/PermodelanPerangkatLunak/diagrams/03_context_diagram.md) | Diagram Konteks sistem sentral (0.0) dengan pemisahan tegas antara Pengguna Internal (Admin, Marketing, Produksi), Pengguna Eksternal (Pelanggan), dan Layanan Eksternal (Send Gateway API). |
+| 4 | **Entity Relationship Diagram (ERD)** | [04_erd_diagram.md](file:///e:/Coding/PermodelanPerangkatLunak/diagrams/04_erd_diagram.md) | Skema relasional basis data MySQL lengkap dengan PK, FK, kolom created_at & updated_at di setiap tabel, dan panduan penataan 3-tier bebas tabrakan. |
 | 5 | **Activity Diagram (Kompilasi)** | [05_activity_diagram.md](file:///e:/Coding/PermodelanPerangkatLunak/diagrams/05_activity_diagram.md) | Kompilasi seluruh 7 Activity Diagram sesuai Bab 3.3 dokumen SRS. |
 | 6 | **Sequence Diagram (Kompilasi)** | [06_sequence_diagram.md](file:///e:/Coding/PermodelanPerangkatLunak/diagrams/06_sequence_diagram.md) | Kompilasi seluruh 7 Sequence Diagram sesuai alur interaksi Bab 3.2 dokumen SRS. |
 

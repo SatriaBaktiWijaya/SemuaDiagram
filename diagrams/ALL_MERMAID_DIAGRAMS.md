@@ -60,7 +60,7 @@ rectangle "Sistem Informasi Work Order & Tracking Progress\nPT Alexander Cipta K
   usecase "UC-05: Mencari Work Order" as UC5
   usecase "UC-06: Mengenerate QR (Inklusi)" as UC6
   usecase "UC-07: Membuat Nota" as UC7
-  usecase "UC-08: Konsultasi WhatsApp Resmi" as UC8
+  usecase "UC-08: Konsultasi via Send Gateway API" as UC8
 }
 
 Produksi --> UC1
@@ -105,7 +105,7 @@ usecase-beta
         UC5("UC-05: Mencari Work Order")
         UC6("UC-06: Mengenerate QR Code")
         UC7("UC-07: Membuat Nota")
-        UC8("UC-08: Konsultasi WhatsApp")
+        UC8("UC-08: Konsultasi via Send Gateway API")
     end
 
     Admin --> UC1
@@ -155,7 +155,7 @@ flowchart LR
         UC5(["UC-05: Mencari Work Order"])
         UC6(["UC-06: Mengenerate QR (Inklusi)"])
         UC7(["UC-07: Membuat Nota"])
-        UC8(["UC-08: Konsultasi WhatsApp Resmi"])
+        UC8(["UC-08: Konsultasi via Send Gateway API"])
     end
 
     %% Relasi Aktor ke Use Case
@@ -200,32 +200,51 @@ Diagram Kelas memodelkan struktur berorientasi objek sistem berbasis arsitektur 
 classDiagram
     direction TB
 
-    %% Entitas Model Pengguna
+    %% ==========================================
+    %% 1. LAPISAN DASAR / PARENT CLASSES (TOP)
+    %% ==========================================
+    class BaseModel {
+        #String primaryKey
+        #DateTime created_at
+        #DateTime updated_at
+        +save() Boolean
+        +delete() Boolean
+        +find(id) Object
+    }
+
+    class BaseController {
+        #Request currentRequest
+        #SessionManager session
+        #Validator validator
+        +validate(rules) Boolean
+        +middleware(name) Void
+        +sendResponse(data, message) Response
+    }
+
+    %% ==========================================
+    %% 2. LAPISAN MODEL DOMAIN (EXTENDS DARI ATAS)
+    %% ==========================================
     class User {
         -String id_user
         -String username
         -String password
         -String nama_lengkap
         -String role
-        -DateTime created_at
         +login(username, password) Boolean
         +logout() Void
         +getRole() String
     }
 
-    %% Entitas Model Pelanggan
     class Pelanggan {
         -String id_pelanggan
         -String nama_pelanggan
         -String nomor_telepon
         -String alamat
-        -DateTime created_at
         +tambahPelanggan() Boolean
         +updateProfil() Boolean
         +getRiwayatPesanan() List~WorkOrder~
     }
 
-    %% Entitas Model Work Order
     class WorkOrder {
         -String id_work_order
         -Date tanggal_wo
@@ -233,7 +252,8 @@ classDiagram
         -String id_user
         -String status_wo
         -Decimal total_biaya
-        -DateTime created_at
+        -String qr_code_tracking
+        -String qr_token
         +createWO() Boolean
         +updateWO() Boolean
         +deleteWO() Boolean
@@ -241,19 +261,18 @@ classDiagram
         +getDetailWO() WorkOrder
     }
 
-    %% Entitas Model Barang / Item Pekerjaan
     class Barang {
         -String id_barang
         -String id_work_order
         -String nama_barang
         -String spesifikasi_barang
         -Integer jumlah
+        -String satuan
         +simpanBarang() Boolean
         +updateBarang() Boolean
         +deleteBarang() Boolean
     }
 
-    %% Entitas Model Progres Pengerjaan
     class ProgresPengerjaan {
         -String id_progres
         -String id_work_order
@@ -261,16 +280,13 @@ classDiagram
         -DateTime tanggal_update
         -String status_progres
         -String dokumentasi_progres
-        -String qr_code_tracking
         -String catatan_pengerjaan
         +tambahProgres() Boolean
         +updateStatus() Boolean
         +uploadDokumentasi(file) String
-        +generateQRCode() String
         +getRiwayatProgres() List~ProgresPengerjaan~
     }
 
-    %% Entitas Model Nota Pembayaran
     class NotaPembayaran {
         -String id_nota
         -String id_work_order
@@ -286,44 +302,84 @@ classDiagram
         +cetakNota() Void
     }
 
-    %% Controller Layer (Aplikasi MVC Laravel)
+    %% ==========================================
+    %% 3. LAPISAN CONTROLLER DENGAN VARIABEL ATRIBUT
+    %% ==========================================
     class AuthController {
-        +showLoginForm()
-        +authenticate(Request request)
-        +logout()
+        -User userModel
+        -String guard
+        -Int maxLoginAttempts
+        -String redirectPath
+        +showLoginForm() View
+        +authenticate(Request request) Response
+        +logout() Redirect
     }
 
     class WorkOrderController {
-        +index()
-        +create()
-        +store(Request request)
-        +show(id_wo)
-        +edit(id_wo)
-        +update(Request request, id_wo)
-        +destroy(id_wo)
-        +search(keyword)
+        -WorkOrder workOrderModel
+        -Barang barangModel
+        -Pelanggan pelangganModel
+        -QRCodeGenerator qrService
+        -FileStorage fileStorage
+        +index() View
+        +create() View
+        +store(Request request) Response
+        +show(id_wo) View
+        +edit(id_wo) View
+        +update(Request request, id_wo) Response
+        +destroy(id_wo) Response
+        +search(keyword) View
     }
 
     class ProgresController {
-        +index(id_wo)
-        +updateProgress(Request request)
-        +uploadMedia(File file)
-        +completeProgress(id_wo)
+        -ProgresPengerjaan progresModel
+        -WorkOrder workOrderModel
+        -FileStorage fileStorage
+        -String allowedFileTypes
+        +index(id_wo) View
+        +updateProgress(Request request) Response
+        +uploadMedia(File file) String
+        +completeProgress(id_wo) Response
     }
 
     class TrackingController {
-        +trackByQR(String qr_token)
-        +showPublicProgress(String id_wo)
+        -ProgresPengerjaan progresModel
+        -WorkOrder workOrderModel
+        -String publicQrToken
+        +trackByQR(String qr_token) View
+        +showPublicProgress(String id_wo) View
     }
 
     class NotaController {
-        +create(id_wo)
-        +store(Request request)
-        +exportPDF(id_nota)
-        +preview(id_nota)
+        -NotaPembayaran notaModel
+        -WorkOrder workOrderModel
+        -PDFGenerator pdfService
+        -Decimal defaultPpnRate
+        +create(id_wo) View
+        +store(Request request) Response
+        +exportPDF(id_nota) File
+        +preview(id_nota) View
     }
 
-    %% Relasi Asosiasi Antar Model (Domain Relationships)
+    %% ==========================================
+    %% 4. PEWARISAN (INHERITANCE EXTENDS DARI ATAS KE BAWAH)
+    %% ==========================================
+    BaseModel <|-- User
+    BaseModel <|-- Pelanggan
+    BaseModel <|-- WorkOrder
+    BaseModel <|-- Barang
+    BaseModel <|-- ProgresPengerjaan
+    BaseModel <|-- NotaPembayaran
+
+    BaseController <|-- AuthController
+    BaseController <|-- WorkOrderController
+    BaseController <|-- ProgresController
+    BaseController <|-- TrackingController
+    BaseController <|-- NotaController
+
+    %% ==========================================
+    %% 5. RELASI ASOSIASI ANTAR MODEL DOMAIN
+    %% ==========================================
     User "1" --> "0..*" WorkOrder : "membuat/menginput"
     Pelanggan "1" --> "1..*" WorkOrder : "memesan"
     WorkOrder "1" *-- "1..*" Barang : "terdiri atas (Komposisi)"
@@ -332,7 +388,9 @@ classDiagram
     WorkOrder "1" -- "0..1" NotaPembayaran : "menghasilkan"
     User "1" --> "0..*" NotaPembayaran : "menerbitkan (Admin)"
 
-    %% Relasi Controller terhadap Model (Dependency)
+    %% ==========================================
+    %% 6. RELASI DEPENDENCY CONTROLLER KE MODEL
+    %% ==========================================
     AuthController ..> User : "mengautentikasi"
     WorkOrderController ..> WorkOrder : "mengelola"
     WorkOrderController ..> Barang : "mengelola"
@@ -349,16 +407,21 @@ Diagram Konteks menggambarkan batasan sistem, entitas eksternal (*terminator*), 
 
 ```mermaid
 flowchart TB
-    %% Entitas Eksternal (Terminator)
+    %% 1. Kelompok Pengguna Internal Perusahaan
     subgraph Pengguna_Internal ["Pengguna Internal Perusahaan"]
         Admin["Admin Bengkel"]
         Marketing["Tim Marketing"]
         Produksi["Operator Produksi"]
     end
 
-    subgraph Pihak_Eksternal ["Pengguna & Layanan Eksternal"]
+    %% 2. Kelompok Pengguna Eksternal (Manusia)
+    subgraph Pengguna_Eksternal ["Pengguna Eksternal"]
         Pelanggan["Pelanggan / Customer"]
-        WhatsAppAPI["WhatsApp Official API Gateway"]
+    end
+
+    %% 3. Kelompok Layanan Eksternal (Sistem Pihak Ketiga)
+    subgraph Layanan_Eksternal ["Layanan Eksternal (Third-Party Gateway)"]
+        SendGatewayAPI["Send Gateway API<br/>(Layanan Eksternal Gateway Notifikasi & Pesan)"]
     end
 
     %% Entitas Sentral (Sistem)
@@ -374,43 +437,58 @@ flowchart TB
 
     %% Aliran Data Produksi
     Produksi -->|1. Data Login Kredensial<br/>2. Pembaruan Status Progres Kerja<br/>3. Berkas Foto / Dokumentasi Pengerjaan<br/>4. Konfirmasi Penyelesaian Pekerjaan| SistemCentral
-    SistemCentral -->|1. Status Login & Hak Akses<br/>2. Daftar WO yang Sedang Dikerjakan<br/>3. Notifikasi Berhasil Update & Generate QR| Produksi
+    SistemCentral -->|1. Status Login & Hak Akses<br/>2. Daftar WO yang Sedang Dikerjakan<br/>3. Notifikasi Berhasil Update Progres| Produksi
 
-    %% Aliran Data Pelanggan
-    Pelanggan -->|1. Scan QR Code Tracking / Akses Link Unik<br/>2. Klik Tombol Konsultasi WhatsApp| SistemCentral
-    SistemCentral -->|1. Informasi Status Progres & Foto Dokumentasi<br/>2. Tampilan Rincian Biaya & Nota Pembayaran<br/>3. Redireksi Tautan ke Layanan WhatsApp| Pelanggan
+    %% Aliran Data Pelanggan (Pengguna Eksternal)
+    Pelanggan -->|1. Scan QR Code Tracking / Akses URL Unik<br/>2. Permintaan Konsultasi / Bantuan Pesanan| SistemCentral
+    SistemCentral -->|1. Informasi Status Progres Terkini & Foto Dokumentasi<br/>2. Tampilan Rincian Biaya & Nota Pembayaran<br/>3. Tautan Akses Gateway Pesan Bantuan| Pelanggan
 
-    %% Aliran Layanan WhatsApp
-    SistemCentral -->|Tautan Pesan Konsultasi Berisi No. Resmi| WhatsAppAPI
+    %% Aliran Layanan Eksternal (Send Gateway API)
+    SistemCentral -->|1. Parameter Payload Pesan (No. Tujuan, ID WO, Teks Pesan)<br/>2. Request Pengiriman Pesan Gateway| SendGatewayAPI
+    SendGatewayAPI -->|1. Respon Status Pengiriman Gateway (Success / Failed)<br/>2. Delivery Receipt Status Callback| SistemCentral
 
     %% Styling Warna dan Bentuk
     classDef systemProcess fill:#E3F2FD,stroke:#1565C0,stroke-width:3px,font-size:14px,color:#0D47A1;
     classDef internalEntity fill:#FFF3E0,stroke:#E65100,stroke-width:2px,font-size:12px,font-weight:bold,color:#BF360C;
-    classDef externalEntity fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,font-size:12px,font-weight:bold,color:#1B5E20;
+    classDef externalUser fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,font-size:12px,font-weight:bold,color:#1B5E20;
+    classDef externalService fill:#EDE7F6,stroke:#512DA8,stroke-width:2px,font-size:12px,font-weight:bold,color:#311B92;
 
     class SistemCentral systemProcess;
     class Admin,Marketing,Produksi internalEntity;
-    class Pelanggan,WhatsAppAPI externalEntity;
+    class Pelanggan externalUser;
+    class SendGatewayAPI externalService;
 ```
 
 ---
 
 ## 04. Entity Relationship Diagram (ERD Database MySQL)
 
-Diagram Hubungan Entitas memodelkan skema basis data relasional sistem (*MySQL/XAMPP*) berdasarkan 18 atribut Kebutuhan Data (Bab 4.1 SRS).
+Diagram Hubungan Entitas memodelkan skema basis data relasional sistem (*MySQL/XAMPP*) berdasarkan 18 atribut Kebutuhan Data (Bab 4.1 SRS), dilengkapi dengan atribut `updated_at` di seluruh tabel serta tata letak bertingkat (*3-Tier*) agar tidak bertabrakan saat diimpor ke Draw.io.
 
 ```mermaid
 erDiagram
-    USERS ||--o{ WORK_ORDERS : "menginput"
-    USERS ||--o{ PROGRES_PENGERJAAN : "memperbarui"
-    USERS ||--o{ NOTA_PEMBAYARAN : "menerbitkan"
-    
+    %% ==========================================
+    %% RELASI TINGKAT 1: MASTER DATA KE TRANSAKSI UTAMA
+    %% ==========================================
     PELANGGAN ||--o{ WORK_ORDERS : "memesan"
-    
-    WORK_ORDERS ||--|{ BARANG : "berisi"
+    USERS ||--o{ WORK_ORDERS : "menginput"
+
+    %% ==========================================
+    %% RELASI TINGKAT 2: WORK ORDER KE RINCIAN DETAIL
+    %% ==========================================
+    WORK_ORDERS ||--|{ BARANG : "memiliki_item"
     WORK_ORDERS ||--o{ PROGRES_PENGERJAAN : "memiliki_tahapan"
     WORK_ORDERS ||--o| NOTA_PEMBAYARAN : "menghasilkan"
 
+    %% ==========================================
+    %% RELASI TINGKAT 3: OPERATOR & ADMIN KE DOKUMEN
+    %% ==========================================
+    USERS ||--o{ PROGRES_PENGERJAAN : "operator_mencatat"
+    USERS ||--o{ NOTA_PEMBAYARAN : "admin_menerbitkan"
+
+    %% ==========================================
+    %% DEFINISI TABEL ENTITAS LENGKAP DENGAN UPDATED_AT
+    %% ==========================================
     USERS {
         varchar id_user PK "ID Unik Pengguna"
         varchar username "Username Login"
@@ -418,56 +496,65 @@ erDiagram
         varchar nama_lengkap "Nama Lengkap Karyawan"
         varchar role "Admin | Marketing | Produksi"
         timestamp created_at "Waktu Akun Dibuat"
+        timestamp updated_at "Waktu Terakhir Akun Diperbarui"
     }
 
     PELANGGAN {
         varchar id_pelanggan PK "ID Unik Pelanggan"
         varchar nama_pelanggan "Nama Lengkap Pelanggan"
-        varchar nomor_telepon "Nomor Telepon/WA"
-        text alamat_pelanggan "Alamat Pelanggan"
-        timestamp created_at "Waktu Registrasi Data"
+        varchar nomor_telepon "Nomor Kontak Send Gateway API"
+        text alamat_pelanggan "Alamat Fisik Pelanggan"
+        timestamp created_at "Waktu Pendaftaran Data"
+        timestamp updated_at "Waktu Terakhir Profil Diperbarui"
     }
 
     WORK_ORDERS {
         varchar id_work_order PK "ID Unik WO (Auto-generated)"
         varchar id_pelanggan FK "Relasi ke Pelanggan"
-        varchar id_user FK "ID Pembuat (Admin/Marketing)"
-        date tanggal_wo "Tanggal Pembuatan WO"
+        varchar id_user FK "ID Staf Pembuat WO"
+        date tanggal_wo "Tanggal Registrasi WO"
         varchar status_wo "Antrean | Proses | Selesai"
         decimal total_estimasi_biaya "Estimasi Biaya Awal"
-        timestamp created_at "Waktu Rekam Sistem"
+        varchar qr_code_tracking "Path Gambar QR Code Pelacakan"
+        varchar qr_token "Token Unik QR Tracking"
+        timestamp created_at "Waktu WO Dibuat"
+        timestamp updated_at "Waktu Update Terakhir Status/Biaya"
     }
 
     BARANG {
         varchar id_barang PK "ID Unik Barang (Auto-generated)"
         varchar id_work_order FK "Relasi ke Work Order"
-        varchar nama_barang "Nama Barang/Benda Kerja"
-        text spesifikasi_barang "Detail Teknis Spesifikasi"
+        varchar nama_barang "Nama Komponen/Benda Kerja"
+        text spesifikasi_barang "Detail Dimensi/Material/Teknis"
         int jumlah "Kuantitas Barang"
         varchar satuan "Pcs | Unit | Set"
+        timestamp created_at "Waktu Barang Didaftarkan"
+        timestamp updated_at "Waktu Spesifikasi Diperbarui"
     }
 
     PROGRES_PENGERJAAN {
         varchar id_progres PK "ID Unik Progres Pengerjaan"
         varchar id_work_order FK "Relasi ke Work Order"
-        varchar id_user_produksi FK "ID Operator Produksi"
-        timestamp tanggal_update "Waktu Update Progres"
+        varchar id_user_produksi FK "ID Operator Lapangan"
+        timestamp tanggal_update "Waktu Riil Pengerjaan"
         varchar status_progres "Received | Process | Finished"
-        varchar dokumentasi_progres "Path/URL File Foto Pengerjaan"
-        varchar qr_code_tracking "Path/String QR Code Unik"
+        varchar dokumentasi_progres "Path/URL File Foto Dokumentasi"
         text catatan_pengerjaan "Keterangan Kondisi Pekerjaan"
+        timestamp created_at "Waktu Catatan Progres Dibuat"
+        timestamp updated_at "Waktu Catatan Progres Diperbarui"
     }
 
     NOTA_PEMBAYARAN {
         varchar id_nota PK "ID Unik Nota (Auto-generated)"
         varchar id_work_order FK "Relasi ke Work Order"
-        varchar id_user_admin FK "ID Admin Pembuat Nota"
-        date tanggal_nota "Tanggal Penerbitan Nota"
-        decimal rincian_biaya "Biaya Rincian Layanan/Bahan"
+        varchar id_user_admin FK "ID Admin Penerbit Nota"
+        date tanggal_nota "Tanggal Penerbitan Faktur"
+        decimal rincian_biaya "Rincian Biaya Jasa & Bahan"
         decimal total_biaya "Total Akhir Tagihan"
         varchar status_pembayaran "Belum Bayar | DP | Lunas"
         varchar bukti_pembayaran "Path/URL File Bukti Transfer"
         timestamp created_at "Waktu Nota Dibuat"
+        timestamp updated_at "Waktu Status Pembayaran Diperbarui"
     }
 ```
 

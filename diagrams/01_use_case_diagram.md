@@ -45,7 +45,7 @@ rectangle "Sistem Informasi Work Order & Tracking Progress\nPT Alexander Cipta K
   usecase "UC-05: Mencari Work Order" as UC5
   usecase "UC-06: Mengenerate QR (Inklusi)" as UC6
   usecase "UC-07: Membuat Nota" as UC7
-  usecase "UC-08: Konsultasi WhatsApp Resmi" as UC8
+  usecase "UC-08: Konsultasi via Send Gateway API" as UC8
 }
 
 Produksi --> UC1
@@ -93,7 +93,7 @@ usecase-beta
         UC5("UC-05: Mencari Work Order")
         UC6("UC-06: Mengenerate QR Code")
         UC7("UC-07: Membuat Nota")
-        UC8("UC-08: Konsultasi WhatsApp")
+        UC8("UC-08: Konsultasi via Send Gateway API")
     end
 
     Admin --> UC1
@@ -144,7 +144,7 @@ flowchart LR
         UC5(["UC-05: Mencari Work Order"])
         UC6(["UC-06: Mengenerate QR (Inklusi)"])
         UC7(["UC-07: Membuat Nota"])
-        UC8(["UC-08: Konsultasi WhatsApp Resmi"])
+        UC8(["UC-08: Konsultasi via Send Gateway API"])
     end
 
     %% Relasi Aktor ke Use Case
@@ -201,4 +201,4 @@ Jika Anda sudah terlanjur mengimpor diagram berwujud kotak di Draw.io dan ingin 
 | **UC-05** | Mencari Work Order | **X** | **X** | - | - | `<<extend>>` dari CRUD Work Order (pencarian kata kunci) |
 | **UC-06** | Mengenerate QR (Inklusi) | - | - | - | - | `<<include>>` otomatis dipicu sistem 1 kali saat Work Order baru dibuat |
 | **UC-07** | Membuat Nota | **X** | - | - | - | Khusus Admin setelah pekerjaan selesai / masuk tahap bayar |
-| **UC-08** | Konsultasi WhatsApp | - | - | - | **X** | Tombol penghubung ke WA resmi perusahaan (FR-007) |
+| **UC-08** | Konsultasi via Send Gateway API | - | - | - | **X** | Tombol penghubung ke layanan pesan resmi perusahaan via Send Gateway API (FR-007) |

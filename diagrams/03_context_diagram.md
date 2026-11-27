@@ -1,6 +1,11 @@
 # 03. Context Diagram (Diagram Konteks / DFD Level 0) — Sistem Informasi PT Alexander Cipta Karya
 
-Diagram Konteks (*Context Diagram* / DFD Level 0) ini menggambarkan batasan sistem (*system boundary*), seluruh entitas eksternal (*external entities/terminators*) yang berinteraksi langsung dengan sistem, serta aliran data masuk (*input*) dan aliran informasi keluar (*output*) sesuai Bab 1.2, Bab 4.1, dan Bab 4.2 dokumen SRS.
+Diagram Konteks (*Context Diagram* / DFD Level 0) ini menggambarkan batasan sistem (*system boundary*), seluruh terminator yang berinteraksi langsung dengan sistem, serta aliran data masuk (*input*) dan aliran informasi keluar (*output*) sesuai Bab 1.2, Bab 4.1, dan Bab 4.2 dokumen SRS.
+
+Entitas di luar sistem dipisahkan secara tegas ke dalam **3 kelompok independen**:
+1. **Pengguna Internal**: Karyawan internal perusahaan (*Admin, Marketing, Produksi*).
+2. **Pengguna Eksternal**: Pengguna manusia dari pihak luar (*Pelanggan / Customer*).
+3. **Layanan Eksternal (*External Service*)**: Layanan pihak ketiga (*Send Gateway API*) untuk integrasi pengiriman pesan dan notifikasi resmi perusahaan.
 
 ---
 
@@ -14,16 +19,21 @@ Diagram Konteks (*Context Diagram* / DFD Level 0) ini menggambarkan batasan sist
 
 ```mermaid
 flowchart TB
-    %% Entitas Eksternal (Terminator)
+    %% 1. Kelompok Pengguna Internal Perusahaan
     subgraph Pengguna_Internal ["Pengguna Internal Perusahaan"]
         Admin["Admin Bengkel"]
         Marketing["Tim Marketing"]
         Produksi["Operator Produksi"]
     end
 
-    subgraph Pihak_Eksternal ["Pengguna & Layanan Eksternal"]
+    %% 2. Kelompok Pengguna Eksternal (Manusia)
+    subgraph Pengguna_Eksternal ["Pengguna Eksternal"]
         Pelanggan["Pelanggan / Customer"]
-        WhatsAppAPI["WhatsApp Official API Gateway"]
+    end
+
+    %% 3. Kelompok Layanan Eksternal (Sistem Pihak Ketiga)
+    subgraph Layanan_Eksternal ["Layanan Eksternal (Third-Party Gateway)"]
+        SendGatewayAPI["Send Gateway API<br/>(Layanan Eksternal Gateway Notifikasi & Pesan)"]
     end
 
     %% Entitas Sentral (Sistem)
@@ -39,23 +49,26 @@ flowchart TB
 
     %% Aliran Data Produksi
     Produksi -->|1. Data Login Kredensial<br/>2. Pembaruan Status Progres Kerja<br/>3. Berkas Foto / Dokumentasi Pengerjaan<br/>4. Konfirmasi Penyelesaian Pekerjaan| SistemCentral
-    SistemCentral -->|1. Status Login & Hak Akses<br/>2. Daftar WO yang Sedang Dikerjakan<br/>3. Notifikasi Berhasil Update & Generate QR| Produksi
+    SistemCentral -->|1. Status Login & Hak Akses<br/>2. Daftar WO yang Sedang Dikerjakan<br/>3. Notifikasi Berhasil Update Progres| Produksi
 
-    %% Aliran Data Pelanggan
-    Pelanggan -->|1. Scan QR Code Tracking / Akses Link Unik<br/>2. Klik Tombol Konsultasi WhatsApp| SistemCentral
-    SistemCentral -->|1. Informasi Status Progres & Foto Dokumentasi<br/>2. Tampilan Rincian Biaya & Nota Pembayaran<br/>3. Redireksi Tautan ke Layanan WhatsApp| Pelanggan
+    %% Aliran Data Pelanggan (Pengguna Eksternal)
+    Pelanggan -->|1. Scan QR Code Tracking / Akses URL Unik<br/>2. Permintaan Konsultasi / Bantuan Pesanan| SistemCentral
+    SistemCentral -->|1. Informasi Status Progres Terkini & Foto Dokumentasi<br/>2. Tampilan Rincian Biaya & Nota Pembayaran<br/>3. Tautan Akses Gateway Pesan Bantuan| Pelanggan
 
-    %% Aliran Layanan WhatsApp
-    SistemCentral -->|Tautan Pesan Konsultasi Berisi No. Resmi| WhatsAppAPI
+    %% Aliran Layanan Eksternal (Send Gateway API)
+    SistemCentral -->|1. Parameter Payload Pesan (No. Tujuan, ID WO, Teks Pesan)<br/>2. Request Pengiriman Pesan Gateway| SendGatewayAPI
+    SendGatewayAPI -->|1. Respon Status Pengiriman Gateway (Success / Failed)<br/>2. Delivery Receipt Status Callback| SistemCentral
 
     %% Styling Warna dan Bentuk
     classDef systemProcess fill:#E3F2FD,stroke:#1565C0,stroke-width:3px,font-size:14px,color:#0D47A1;
     classDef internalEntity fill:#FFF3E0,stroke:#E65100,stroke-width:2px,font-size:12px,font-weight:bold,color:#BF360C;
-    classDef externalEntity fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,font-size:12px,font-weight:bold,color:#1B5E20;
+    classDef externalUser fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,font-size:12px,font-weight:bold,color:#1B5E20;
+    classDef externalService fill:#EDE7F6,stroke:#512DA8,stroke-width:2px,font-size:12px,font-weight:bold,color:#311B92;
 
     class SistemCentral systemProcess;
     class Admin,Marketing,Produksi internalEntity;
-    class Pelanggan,WhatsAppAPI externalEntity;
+    class Pelanggan externalUser;
+    class SendGatewayAPI externalService;
 ```
 
 ---
@@ -64,35 +77,37 @@ flowchart TB
 
 ### A. Aliran Data Masuk (*Input Flows*)
 
-| Entitas Asal | Nama Aliran Data (*Data Input*) | Deskripsi / Parameter Data |
-|:---|:---|:---|
-| **Admin** | Kredensial Login | `username`, `password` |
-| | Input/Update Data Work Order | `id_pelanggan`, `nama_barang`, `spesifikasi_barang`, `jumlah`, `status_wo` |
-| | Kata Kunci Pencarian | Parameter teks (Nomor ID WO atau Nama Pelanggan) |
-| | Data Biaya & Konfirmasi Nota | `id_work_order`, `rincian_biaya`, status penerbitan tagihan |
-| **Marketing** | Kredensial Login | `username`, `password` |
-| | Pembuatan Work Order Baru | Data identitas pemesan (`nama`, `no_telp`, `alamat`), instruksi pesanan bubut |
-| | Kata Kunci Pencarian | Parameter teks pencarian pesanan |
-| **Produksi** | Kredensial Login | `username`, `password` |
-| | Update Status Pengerjaan | `id_work_order`, `status_progres` (Received/Process/Finished), catatan teknis |
-| | Dokumentasi Pengerjaan | File unggahan foto/dokumen kondisi riil barang pengerjaan |
-| | Konfirmasi Penyelesaian | Aksi validasi status final pekerjaan bubut telah selesai |
-| **Pelanggan** | Token / Scan QR Code | String URL unik atau token ID Work Order hasil pindai kamera |
-| | Klik Konsultasi WhatsApp | Pemicu (*event*) klik tombol kontak resmi perusahaan |
+| Entitas Asal | Kelompok Entitas | Nama Aliran Data (*Data Input*) | Deskripsi / Parameter Data |
+|:---|:---|:---|:---|
+| **Admin** | Pengguna Internal | Kredensial Login | `username`, `password` |
+| | | Input/Update Data Work Order | `id_pelanggan`, `nama_barang`, `spesifikasi_barang`, `jumlah`, `status_wo` |
+| | | Kata Kunci Pencarian | Parameter teks (Nomor ID WO atau Nama Pelanggan) |
+| | | Data Biaya & Konfirmasi Nota | `id_work_order`, `rincian_biaya`, status penerbitan tagihan |
+| **Marketing** | Pengguna Internal | Kredensial Login | `username`, `password` |
+| | | Pembuatan Work Order Baru | Data identitas pemesan (`nama`, `no_telp`, `alamat`), instruksi pesanan bubut |
+| | | Kata Kunci Pencarian | Parameter teks pencarian pesanan |
+| **Produksi** | Pengguna Internal | Kredensial Login | `username`, `password` |
+| | | Update Status Pengerjaan | `id_work_order`, `status_progres` (Received/Process/Finished), catatan teknis |
+| | | Dokumentasi Pengerjaan | File unggahan foto/dokumen kondisi riil barang pengerjaan |
+| | | Konfirmasi Penyelesaian | Aksi validasi status final pekerjaan bubut telah selesai |
+| **Pelanggan** | Pengguna Eksternal | Token / Scan QR Code | String URL unik atau token ID Work Order hasil pindai kamera |
+| | | Permintaan Konsultasi Gateway | Pemicu (*event*) klik tombol penghubung pesan resmi bantuan pelanggan |
+| **Send Gateway API** | Layanan Eksternal | Respon Status Pengiriman | Callback kode status HTTP/API (terkirim, tertunda, gagal kirim) |
 
 ---
 
 ### B. Aliran Data Keluar (*Output Flows*)
 
-| Entitas Tujuan | Nama Aliran Data (*Data Output*) | Deskripsi / Manfaat Informasi |
-|:---|:---|:---|
-| **Admin** | Info Autentikasi & Dashboard | Notifikasi status berhasil masuk sistem dan menu navigasi kerja |
-| | Data Lengkap Work Order | Daftar pesanan aktif, arsip pesanan, serta riwayat progres bengkel |
-| | Dokumen Nota Pembayaran | File PDF nota tagihan resmi yang siap dicetak untuk diserahkan ke pelanggan |
-| **Marketing** | Gambar & Tautan QR Code | File QR Code yang siap dibagikan ke pelanggan untuk tracking mandiri |
-| | Status & Progres Pesanan | Informasi terkini mengenai pesanan pelanggan untuk koordinasi pelayanan |
-| **Produksi** | Daftar Tugas Work Order | Antrean pekerjaan mesin bubut yang siap diproses beserta spesifikasi teknis |
-| | Notifikasi Sukses Update | Konfirmasi bahwa foto progres berhasil disimpan ke server |
-| **Pelanggan** | Halaman Tracking Progres | Status pengerjaan terkini, tanggal update, dan foto dokumentasi bengkel |
-| | Tampilan Rincian Biaya | Detail biaya pengerjaan dan status pembayaran tagihan |
-| **WhatsApp API** | Parameter Redireksi WA | Membuka percakapan langsung ke nomor WhatsApp resmi PT Alexander Cipta Karya |
+| Entitas Tujuan | Kelompok Entitas | Nama Aliran Data (*Data Output*) | Deskripsi / Manfaat Informasi |
+|:---|:---|:---|:---|
+| **Admin** | Pengguna Internal | Info Autentikasi & Dashboard | Notifikasi status berhasil masuk sistem dan menu navigasi kerja |
+| | | Data Lengkap Work Order | Daftar pesanan aktif, arsip pesanan, serta riwayat progres bengkel |
+| | | Dokumen Nota Pembayaran | File PDF nota tagihan resmi yang siap dicetak untuk diserahkan ke pelanggan |
+| **Marketing** | Pengguna Internal | Gambar & Tautan QR Code | File QR Code yang siap dibagikan ke pelanggan untuk tracking mandiri |
+| | | Status & Progres Pesanan | Informasi terkini mengenai pesanan pelanggan untuk koordinasi pelayanan |
+| **Produksi** | Pengguna Internal | Daftar Tugas Work Order | Antrean pekerjaan mesin bubut yang siap diproses beserta spesifikasi teknis |
+| | | Notifikasi Sukses Update | Konfirmasi bahwa foto progres berhasil disimpan ke server |
+| **Pelanggan** | Pengguna Eksternal | Halaman Tracking Progres | Status pengerjaan terkini, tanggal update, dan foto dokumentasi bengkel |
+| | | Tampilan Rincian Biaya | Detail biaya pengerjaan dan status pembayaran tagihan |
+| | | Tautan Layanan Bantuan | Tautan integrasi menuju kontak resmi perusahaan melalui Send Gateway API |
+| **Send Gateway API** | Layanan Eksternal | Payload Pengiriman Pesan | Nomor tujuan, format teks notifikasi pesanan, dan ID Work Order terkait |
