@@ -1,251 +1,395 @@
 # 05. Activity Diagram — Sistem Informasi PT Alexander Cipta Karya
 
-Dokumen ini memuat seluruh pemodelan alur kerja (*Activity Diagram*) sistem informasi PT Alexander Cipta Karya yang disusun berdasarkan Bab 3.3 dokumen SRS (SKPL-BUBUT halaman 33–40).
+Dokumen ini memuat seluruh 7 **UML Activity Diagram dengan Swimlane** sesuai Bab 3.3 dokumen SRS (SKPL-BUBUT).
 
-Terdapat 7 Activity Diagram lengkap:
-1. **AD-01: Melakukan Login (3.3.1)**
-2. **AD-02: Melakukan CRUD Work Order (3.3.2)**
-3. **AD-03: Mengelola Progress (3.3.3)**
-4. **AD-04: Melihat Progress / Pelanggan (3.3.4)**
-5. **AD-05: Mencari Work Order (3.3.5)**
-6. **AD-06: Mengenerate QR (Inklusi) (3.3.6)**
-7. **AD-07: Membuat Nota (3.3.7)**
+Format menggunakan **PlantUML** karena di Draw.io, PlantUML menghasilkan **notasi UML Activity Diagram asli** (kolom *swimlane* vertikal Aktor vs Sistem, *initial node* lingkaran hitam penuh, *final node* bullseye, *decision diamond* kosong dengan kondisi pada panah, dan *action* kotak bersudut tumpul) — sehingga tidak lagi menyerupai *flowchart* biasa.
 
-> **Tips Import ke Draw.io:**
-> Anda dapat menyalin masing-masing blok kode Mermaid di bawah ini, lalu pada draw.io pilih **Arrange** > **Insert** > **Advanced** > **Mermaid** untuk mengimpor diagram yang diinginkan satu per satu. File satuan mandiri juga tersedia pada direktori `diagrams/activity/`.
+> **💡 Cara Import ke Draw.io:**
+> 1. Buka [draw.io](https://app.diagrams.net/).
+> 2. Klik menu **Arrange** > **Insert** > **Advanced** > **PlantUML**.
+> 3. Salin salah satu blok kode `plantuml` di bawah ini (dari `@startuml` sampai `@enduml`) lalu klik **Insert**.
 
 ---
 
 ## 1. AD-01: Melakukan Login (SRS 3.3.1)
 
-Diagram aktivitas otentikasi pengguna internal (Admin, Marketing, Produksi) dengan validasi kredensial dan penanganan kondisi gagal (*alternative flow*).
+```plantuml
+@startuml
+title AD-01: Melakukan Login
+skinparam shadowing false
+skinparam activity {
+  BackgroundColor White
+  BorderColor #222222
+  ArrowColor #222222
+  DiamondBackgroundColor White
+  DiamondBorderColor #222222
+}
 
-```mermaid
-flowchart TD
-    Start([● Mulai]) --> A1[Buka Halaman Login]
-    A1 --> S1[Sistem Menampilkan Form Login]
-    S1 --> A2[Masukkan Username dan Password]
-    A2 --> A3[Klik Tombol Login]
-    A3 --> S2{Data Login Valid?}
-    
-    S2 -->|Ya| S3[Sistem Menampilkan Dashboard Sesuai Peran]
-    S3 --> EndNode([◉ Selesai])
-    
-    S2 -->|Tidak| S4[Sistem Menampilkan Pesan Gagal Login]
-    S4 --> A2
+|Pengguna (Admin / Marketing / Produksi)|
+start
+:Buka halaman login;
 
-    classDef startEnd fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#1B5E20;
-    classDef action fill:#FFFFFF,stroke:#37474F,stroke-width:1.5px,color:#263238;
-    classDef decision fill:#FFF9C4,stroke:#FBC02D,stroke-width:2px,color:#F57F17;
-    
-    class Start,EndNode startEnd;
-    class A1,S1,A2,A3,S3,S4 action;
-    class S2 decision;
+|Sistem|
+:Tampilkan form login;
+
+|Pengguna (Admin / Marketing / Produksi)|
+repeat
+  :Masukkan username dan password;
+  :Klik tombol Login;
+  |Sistem|
+  :Validasi kredensial pengguna;
+  backward :Tampilkan pesan kesalahan login;
+repeat while () is ([Tidak Valid]) not ([Valid])
+
+:Buat sesi dan identifikasi role;
+:Tampilkan dashboard sesuai role;
+stop
+@enduml
 ```
 
 ---
 
 ## 2. AD-02: Melakukan CRUD Work Order (SRS 3.3.2)
 
-Menggambarkan 4 cabang percabangan aksi pengelolaan Work Order oleh Admin/Marketing: Tambah, Ubah, Hapus, dan Lihat detail.
+Dipecah menjadi 4 sub-skenario (`Create`, `Update`, `Delete`, `Read`) agar tata letak *swimlane* di Draw.io tampil rapi tanpa ada kotak yang bertumpuk.
 
-```mermaid
-flowchart TD
-    Start([● Mulai]) --> A1[Pilih Menu Work Order]
-    A1 --> S1[Sistem Menampilkan Daftar Work Order]
-    S1 --> A2{Pilih Aksi Pengelolaan}
+### 2.1 AD-02A: Tambah Work Order (Create)
+```plantuml
+@startuml
+title AD-02A: Tambah Work Order (Create)
+skinparam shadowing false
+skinparam activity {
+  BackgroundColor White
+  BorderColor #222222
+  ArrowColor #222222
+  DiamondBackgroundColor White
+  DiamondBorderColor #222222
+}
 
-    %% Cabang Tambah
-    A2 -->|Aksi Tambah| T1[Klik Tombol Tambah Work Order]
-    T1 --> T2[Sistem Tampilkan Form Work Order Kosong]
-    T2 --> T3[Isi Data Pesanan & Klik Simpan]
-    T3 --> T4{Data Valid & Lengkap?}
-    T4 -->|Tidak| T5[Sistem Tampilkan Pesan Kesalahan]
-    T5 --> T3
-    T4 -->|Ya| T6[Sistem Simpan Data Baru ke Database]
-    T6 --> T7[Sistem Perbarui Daftar Work Order]
-    T7 --> T8[Sistem Tampilkan Notifikasi Berhasil]
-    T8 --> EndNode([◉ Selesai])
+|Admin / Marketing|
+start
+:Pilih menu Work Order;
 
-    %% Cabang Ubah
-    A2 -->|Aksi Ubah| U1[Pilih Baris Data & Klik Tombol Ubah]
-    U1 --> U2[Sistem Tampilkan Form Berisi Data Terpilih]
-    U2 --> U3[Ubah Data Pesanan & Klik Simpan]
-    U3 --> U4{Perubahan Valid?}
-    U4 -->|Tidak| U5[Sistem Tampilkan Pesan Kesalahan]
-    U5 --> U3
-    U4 -->|Ya| U6[Sistem Simpan Perubahan ke Database]
-    U6 --> T7
+|Sistem|
+:Tampilkan daftar Work Order;
 
-    %% Cabang Hapus
-    A2 -->|Aksi Hapus| H1[Pilih Data & Klik Tombol Hapus]
-    H1 --> H2[Sistem Tampilkan Pop-up Konfirmasi Hapus]
-    H2 --> H3{Konfirmasi Hapus Data?}
-    H3 -->|Batal| S1
-    H3 -->|Ya Setuju| H4[Sistem Hapus Data dari Database]
-    H4 --> T7
+|Admin / Marketing|
+:Klik tombol Tambah Work Order;
 
-    %% Cabang Lihat
-    A2 -->|Aksi Lihat| L1[Pilih Data & Klik Tombol Lihat]
-    L1 --> L2[Sistem Menampilkan Detail Work Order Lengkap]
-    L2 --> EndNode
+|Sistem|
+:Tampilkan form Work Order kosong;
 
-    classDef startEnd fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#1B5E20;
-    classDef action fill:#FFFFFF,stroke:#37474F,stroke-width:1.5px,color:#263238;
-    classDef decision fill:#FFF9C4,stroke:#FBC02D,stroke-width:2px,color:#F57F17;
-    
-    class Start,EndNode startEnd;
-    class A1,S1,T1,T2,T3,T5,T6,T7,T8,U1,U2,U3,U5,U6,H1,H2,H4,L1,L2 action;
-    class A2,T4,U4,H3 decision;
+|Admin / Marketing|
+repeat
+  :Isi data pelanggan, barang, dan klik Simpan;
+  |Sistem|
+  :Validasi kelengkapan data Work Order;
+  backward :Tampilkan pesan kesalahan input;
+repeat while () is ([Tidak Valid]) not ([Valid])
+
+:Simpan data Work Order baru ke database;
+:Auto generate QR Code tracking (1x di awal);
+:Perbarui daftar Work Order;
+:Tampilkan notifikasi berhasil;
+stop
+@enduml
+```
+
+### 2.2 AD-02B: Ubah Work Order (Update)
+```plantuml
+@startuml
+title AD-02B: Ubah Work Order (Update)
+skinparam shadowing false
+skinparam activity {
+  BackgroundColor White
+  BorderColor #222222
+  ArrowColor #222222
+  DiamondBackgroundColor White
+  DiamondBorderColor #222222
+}
+
+|Admin / Marketing|
+start
+:Pilih baris data Work Order;
+:Klik tombol Ubah;
+
+|Sistem|
+:Tampilkan form edit berisi data terpilih;
+
+|Admin / Marketing|
+repeat
+  :Ubah data pesanan dan klik Simpan;
+  |Sistem|
+  :Validasi perubahan data Work Order;
+  backward :Tampilkan pesan kesalahan input;
+repeat while () is ([Tidak Valid]) not ([Valid])
+
+:Simpan perubahan data ke database;
+:Perbarui daftar Work Order;
+:Tampilkan notifikasi perubahan berhasil;
+stop
+@enduml
+```
+
+### 2.3 AD-02C: Hapus Work Order (Delete)
+```plantuml
+@startuml
+title AD-02C: Hapus Work Order (Delete)
+skinparam shadowing false
+skinparam activity {
+  BackgroundColor White
+  BorderColor #222222
+  ArrowColor #222222
+  DiamondBackgroundColor White
+  DiamondBorderColor #222222
+}
+
+|Admin / Marketing|
+start
+:Pilih data Work Order;
+:Klik tombol Hapus;
+
+|Sistem|
+:Tampilkan dialog konfirmasi hapus;
+
+|Admin / Marketing|
+if () then ([Batal])
+  |Sistem|
+  :Tutup dialog konfirmasi;
+  stop
+else ([Ya, Hapus])
+  |Sistem|
+  :Hapus data Work Order dari database;
+  :Perbarui daftar Work Order;
+  :Tampilkan notifikasi hapus berhasil;
+  stop
+endif
+@enduml
+```
+
+### 2.4 AD-02D: Lihat Detail Work Order (Read)
+```plantuml
+@startuml
+title AD-02D: Lihat Detail Work Order (Read)
+skinparam shadowing false
+skinparam activity {
+  BackgroundColor White
+  BorderColor #222222
+  ArrowColor #222222
+  DiamondBackgroundColor White
+  DiamondBorderColor #222222
+}
+
+|Admin / Marketing|
+start
+:Pilih data Work Order;
+:Klik tombol Lihat Detail;
+
+|Sistem|
+:Ambil data lengkap Work Order & barang;
+:Tampilkan halaman detail Work Order;
+stop
+@enduml
 ```
 
 ---
 
 ## 3. AD-03: Mengelola Progress (SRS 3.3.3)
 
-Diagram aktivitas bagian Produksi dalam memperbarui progres pengerjaan barang, mengunggah bukti foto pengerjaan, otomatis memicu generate QR, dan menyelesaikan pesanan.
+```plantuml
+@startuml
+title AD-03: Mengelola Progress
+skinparam shadowing false
+skinparam activity {
+  BackgroundColor White
+  BorderColor #222222
+  ArrowColor #222222
+  DiamondBackgroundColor White
+  DiamondBorderColor #222222
+}
 
-```mermaid
-flowchart TD
-    Start([● Mulai]) --> P1[Pilih Work Order yang Sedang Dikerjakan]
-    P1 --> S1[Sistem Tampilkan Detail WO & Form Progres]
-    S1 --> P2[Isi Informasi Progres Pengerjaan]
-    P2 --> P3[Unggah Foto / Dokumen Pendukung Pengerjaan]
-    P3 --> P4[Klik Tombol Simpan]
-    P4 --> S2{Data dan Format File Valid?}
-    
-    S2 -->|Tidak| S3[Sistem Tampilkan Pesan Kesalahan Unggah]
-    S3 --> P2
-    
-    S2 -->|Ya| S4[Sistem Menyimpan Data Progres Baru]
-    S4 --> S6[Sistem Tampilkan Notifikasi Berhasil Simpan]
-    S6 --> P5{Pekerjaan Telah Selesai Semua?}
+|Bagian Produksi|
+start
+:Pilih Work Order yang sedang dikerjakan;
 
-    P5 -->|Belum Selesai| EndNode([◉ Selesai])
-    
-    P5 -->|Ya, Tandai Selesai| P6[Klik Tombol Selesaikan Progres]
-    P6 --> S7[Sistem Tampilkan Dialog Konfirmasi Penyelesaian]
-    S7 --> P7{Konfirmasi Penyelesaian Progres?}
-    
-    P7 -->|Batal| S8[Tutup Dialog & Pertahankan Status Sebelumnya]
-    S8 --> EndNode
-    
-    P7 -->|Ya Selesai| S9[Sistem Ubah Status WO Menjadi Selesai]
-    S9 --> S10[Sistem Tampilkan Notifikasi Selesai Berhasil]
-    S10 --> EndNode
+|Sistem|
+:Tampilkan detail Work Order dan form progres;
 
-    classDef startEnd fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#1B5E20;
-    classDef action fill:#FFFFFF,stroke:#37474F,stroke-width:1.5px,color:#263238;
-    classDef decision fill:#FFF9C4,stroke:#FBC02D,stroke-width:2px,color:#F57F17;
-    
-    class Start,EndNode startEnd;
-    class P1,S1,P2,P3,P4,S3,S4,S6,P6,S7,S8,S9,S10 action;
-    class S2,P5,P7 decision;
+|Bagian Produksi|
+repeat
+  :Isi keterangan tahapan pengerjaan;
+  :Unggah foto dokumentasi pengerjaan;
+  :Klik tombol Simpan Progres;
+  |Sistem|
+  :Validasi data dan format berkas foto;
+  backward :Tampilkan pesan kesalahan unggah;
+repeat while () is ([Tidak Valid]) not ([Valid])
+
+:Simpan data progres dan foto ke server;
+:Tampilkan notifikasi progres berhasil disimpan;
+
+|Bagian Produksi|
+if () then ([Belum Selesai])
+  stop
+else ([Pekerjaan Selesai])
+  :Klik tombol Selesaikan Pekerjaan;
+  |Sistem|
+  :Tampilkan dialog konfirmasi penyelesaian;
+  |Bagian Produksi|
+  if () then ([Batal])
+    |Sistem|
+    :Tutup dialog dan pertahankan status;
+    stop
+  else ([Ya, Selesai])
+    |Sistem|
+    :Ubah status Work Order menjadi Selesai;
+    :Tampilkan notifikasi pekerjaan selesai;
+    stop
+  endif
+endif
+@enduml
 ```
 
 ---
 
-## 4. AD-04: Melihat Progress (Pelanggan) (SRS 3.3.4)
+## 4. AD-04: Melihat Progress — Pelanggan (SRS 3.3.4)
 
-Diagram aktivitas pelanggan saat melacak status pesanan kerja secara mandiri melalui pemindaian QR Code tracking atau membuka URL pelacakan.
+```plantuml
+@startuml
+title AD-04: Melihat Progress (Pelanggan)
+skinparam shadowing false
+skinparam activity {
+  BackgroundColor White
+  BorderColor #222222
+  ArrowColor #222222
+  DiamondBackgroundColor White
+  DiamondBorderColor #222222
+}
 
-```mermaid
-flowchart TD
-    Start([● Mulai]) --> C1[Pelanggan Scan QR Code / Buka URL Tracking]
-    C1 --> S1[Sistem Menerima Parameter & Mengambil Data Progres]
-    S1 --> S2{Data Progres Tersedia di Sistem?}
-    
-    S2 -->|Ya| S3[Sistem Tampilkan Informasi Progres & Foto Dokumentasi]
-    S3 --> C2[Pelanggan Memantau Status Pengerjaan Terkini]
-    C2 --> EndNode([◉ Selesai])
-    
-    S2 -->|Tidak| S4[Sistem Tampilkan Pesan: Data Progres Belum Tersedia]
-    S4 --> EndNode
+|Pelanggan|
+start
+:Pindai QR Code atau buka URL tracking;
 
-    classDef startEnd fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#1B5E20;
-    classDef action fill:#FFFFFF,stroke:#37474F,stroke-width:1.5px,color:#263238;
-    classDef decision fill:#FFF9C4,stroke:#FBC02D,stroke-width:2px,color:#F57F17;
-    
-    class Start,EndNode startEnd;
-    class C1,S1,S3,C2,S4 action;
-    class S2 decision;
+|Sistem|
+:Terima parameter token dan ambil data progres;
+if () then ([Data Tersedia])
+  :Tampilkan informasi progres dan foto dokumentasi;
+  |Pelanggan|
+  :Pantau status pengerjaan terkini;
+  stop
+else ([Data Belum Tersedia])
+  |Sistem|
+  :Tampilkan pesan data progres belum tersedia;
+  stop
+endif
+@enduml
 ```
 
 ---
 
 ## 5. AD-05: Mencari Work Order (SRS 3.3.5)
 
-Diagram aktivitas pencarian cepat data Work Order oleh Admin atau Marketing menggunakan kata kunci tertentu.
+```plantuml
+@startuml
+title AD-05: Mencari Work Order
+skinparam shadowing false
+skinparam activity {
+  BackgroundColor White
+  BorderColor #222222
+  ArrowColor #222222
+  DiamondBackgroundColor White
+  DiamondBorderColor #222222
+}
 
-```mermaid
-flowchart TD
-    Start([● Mulai]) --> A1[Masukkan Kata Kunci Pencarian Pada Kolom Input<br/>(Contoh: ID Work Order / Nama Pelanggan)]
-    A1 --> S1[Sistem Memfilter Data Work Order Sesuai Kata Kunci]
-    S1 --> S2{Data Sesuai Ditemukan?}
-    
-    S2 -->|Ya| S3[Sistem Menampilkan Daftar Hasil Pencarian yang Relevan]
-    S3 --> EndNode([◉ Selesai])
-    
-    S2 -->|Tidak| S4[Sistem Menampilkan Pesan Peringatan: Data Tidak Ditemukan]
-    S4 --> EndNode
+|Admin / Marketing|
+start
+:Masukkan kata kunci (ID WO / Nama Pelanggan);
+:Tekan Enter atau klik ikon Cari;
 
-    classDef startEnd fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#1B5E20;
-    classDef action fill:#FFFFFF,stroke:#37474F,stroke-width:1.5px,color:#263238;
-    classDef decision fill:#FFF9C4,stroke:#FBC02D,stroke-width:2px,color:#F57F17;
-    
-    class Start,EndNode startEnd;
-    class A1,S1,S3,S4 action;
-    class S2 decision;
+|Sistem|
+:Filter data Work Order sesuai kata kunci;
+if () then ([Data Ditemukan])
+  :Tampilkan daftar hasil pencarian yang relevan;
+  stop
+else ([Tidak Ditemukan])
+  :Tampilkan pesan data tidak ditemukan;
+  stop
+endif
+@enduml
 ```
 
 ---
 
-## 6. AD-06: Mengenerate QR (Inklusi Otomatis Work Order) (SRS 3.3.6)
+## 6. AD-06: Mengenerate QR Code — Inklusi Otomatis (SRS 3.3.6)
 
-Diagram alur proses otomatis sistem (*sub-process / include*) dalam menciptakan kode batang 2D (QR Code) unik yang dieksekusi 1 kali di awal saat Work Order berhasil dibuat.
+```plantuml
+@startuml
+title AD-06: Mengenerate QR Code (Inklusi Otomatis Work Order)
+skinparam shadowing false
+skinparam activity {
+  BackgroundColor White
+  BorderColor #222222
+  ArrowColor #222222
+  DiamondBackgroundColor White
+  DiamondBorderColor #222222
+}
 
-```mermaid
-flowchart TD
-    Start([● Mulai]) --> S1[Sistem Mendeteksi Work Order Berhasil Dibuat]
-    S1 --> S2[Sistem Mengambil Nomor ID Work Order yang Sedang Diproses]
-    S2 --> S3[Sistem Mengenerate Gambar QR Code Untuk Terhubung ke ID WO]
-    S3 --> S4[Sistem Menyimpan & Menautkan QR Code ke Database Pesanan]
-    S4 --> S5[Sistem Menyediakan QR Code Untuk Dilihat / Diunduh]
-    S5 --> EndNode([◉ Selesai])
+|Admin / Marketing|
+start
+:Submit form pembuatan Work Order baru;
 
-    classDef startEnd fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#1B5E20;
-    classDef action fill:#FFFFFF,stroke:#37474F,stroke-width:1.5px,color:#263238;
-    
-    class Start,EndNode startEnd;
-    class S1,S2,S3,S4,S5 action;
+|Sistem|
+:Deteksi Work Order berhasil dibuat;
+:Ambil nomor ID Work Order yang sedang diproses;
+:Generate gambar QR Code terhubung ke ID WO;
+:Simpan dan tautkan QR Code ke database pesanan;
+:Sediakan QR Code untuk dilihat atau diunduh;
+
+|Admin / Marketing|
+:Lihat, unduh, atau cetak QR Code;
+stop
+@enduml
 ```
 
 ---
 
 ## 7. AD-07: Membuat Nota Pembayaran (SRS 3.3.7)
 
-Diagram aktivitas Admin dalam memeriksa kelengkapan rincian biaya pengerjaan bubut, melakukan perhitungan total kalkulasi, dan mencetak dokumen tagihan resmi (*invoice* PDF).
+```plantuml
+@startuml
+title AD-07: Membuat Nota Pembayaran
+skinparam shadowing false
+skinparam activity {
+  BackgroundColor White
+  BorderColor #222222
+  ArrowColor #222222
+  DiamondBackgroundColor White
+  DiamondBorderColor #222222
+}
 
-```mermaid
-flowchart TD
-    Start([● Mulai]) --> A1[Admin Memilih Work Order yang Siap Ditagihkan]
-    A1 --> S1[Sistem Menampilkan Rincian Biaya Pesanan Pelanggan]
-    S1 --> A2[Admin Menekan Tombol: Buat / Cetak Nota]
-    A2 --> S2{Data Rincian Biaya Sudah Lengkap & Valid?}
-    
-    S2 -->|Tidak| S3[Sistem Tampilkan Peringatan: Lengkapi Rincian Biaya Dahulu]
-    S3 --> EndNode([◉ Selesai])
-    
-    S2 -->|Ya| S4[Sistem Menghitung Total Biaya Akhir]
-    S4 --> S5[Sistem Menghasilkan Dokumen Nota Resmi Format PDF / Siap Cetak]
-    S5 --> S6[Sistem Menampilkan Pratinjau Dokumen Nota untuk Dikonfirmasi]
-    S6 --> EndNode
+|Admin|
+start
+:Pilih Work Order yang siap ditagihkan;
 
-    classDef startEnd fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#1B5E20;
-    classDef action fill:#FFFFFF,stroke:#37474F,stroke-width:1.5px,color:#263238;
-    classDef decision fill:#FFF9C4,stroke:#FBC02D,stroke-width:2px,color:#F57F17;
-    
-    class Start,EndNode startEnd;
-    class A1,S1,A2,S3,S4,S5,S6 action;
-    class S2 decision;
+|Sistem|
+:Tampilkan rincian biaya pesanan pelanggan;
+
+|Admin|
+:Klik tombol Buat / Cetak Nota;
+
+|Sistem|
+:Periksa kelengkapan dan validitas rincian biaya;
+if () then ([Belum Lengkap])
+  :Tampilkan peringatan lengkapi rincian biaya dahulu;
+  stop
+else ([Lengkap & Valid])
+  :Hitung total biaya akhir;
+  :Simpan data nota ke database;
+  :Hasilkan dokumen nota resmi format PDF;
+  :Tampilkan pratinjau dokumen nota;
+  |Admin|
+  :Konfirmasi dan cetak nota pembayaran;
+  stop
+endif
+@enduml
 ```

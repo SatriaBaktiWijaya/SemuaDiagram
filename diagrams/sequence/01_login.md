@@ -1,30 +1,33 @@
 # Sequence Diagram: Melakukan Login (SRS 3.2.1)
 
-```mermaid
-sequenceDiagram
-    autonumber
-    actor Pengguna as Pengguna<br/>(Admin/Mkt/Prod)
-    participant LoginUI as View: Login Page
-    participant AuthCtrl as Controller: AuthController
-    participant UserModel as Model: User
-    participant DB as Database (MySQL)
-    participant DashUI as View: Dashboard
+> **Standar BCE (1 Actor – 1 Boundary – 1 Control – 1 Entity)**
+> **Cara Pakai di Draw.io:** Klik **Arrange** > **Insert** > **Advanced** > **PlantUML...**, lalu salin kode di bawah.
 
-    Pengguna->>LoginUI: 1. Buka halaman login
-    LoginUI-->>Pengguna: 2. Tampilkan form input kredensial
-    Pengguna->>LoginUI: 3. Masukkan username & password, klik tombol Login
-    LoginUI->>AuthCtrl: 4. submitLogin(username, password)
-    AuthCtrl->>UserModel: 5. findByUsername(username)
-    UserModel->>DB: 6. SELECT * FROM users WHERE username = ?
-    DB-->>UserModel: 7. Return data pengguna / null
-    UserModel-->>AuthCtrl: 8. Objek User / null
+```plantuml
+        @startuml
+        title SD-01: Melakukan Login
+        autonumber
+        skinparam shadowing false
 
-    alt Kredensial Valid & Password Cocok
-        AuthCtrl->>AuthCtrl: 9. Set session pengguna & identifikasi role
-        AuthCtrl-->>DashUI: 10. Redirect ke dashboard sesuai role
-        DashUI-->>Pengguna: 11. Tampilkan halaman Dashboard (Admin/Mkt/Prod)
-    else Kredensial Salah / Tidak Ditemukan
-        AuthCtrl-->>LoginUI: 9b. Return response gagal otentikasi
-        LoginUI-->>Pengguna: 10b. Tampilkan pesan kesalahan & minta input ulang
-    end
+        actor "Pengguna\n(Admin / Mkt / Prod)" as Pengguna
+        boundary "LoginPage" as LoginUI
+        control "AuthController" as AuthCtrl
+        entity "User" as UserModel
+
+        Pengguna -> LoginUI : Buka halaman login
+        LoginUI --> Pengguna : Tampilkan form input kredensial
+        Pengguna -> LoginUI : Masukkan username & password, klik Login
+        LoginUI -> AuthCtrl : submitLogin(username, password)
+        AuthCtrl -> UserModel : findByUsername(username)
+        UserModel --> AuthCtrl : Return objek User / null
+
+        alt Kredensial Valid & Password Cocok
+            AuthCtrl -> AuthCtrl : Set session & identifikasi role
+            AuthCtrl --> LoginUI : Redirect ke dashboard sesuai role
+            LoginUI --> Pengguna : Tampilkan halaman Dashboard
+        else Kredensial Salah / Tidak Ditemukan
+            AuthCtrl --> LoginUI : Return gagal otentikasi
+            LoginUI --> Pengguna : Tampilkan pesan kesalahan login
+        end
+        @enduml
 ```

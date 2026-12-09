@@ -1,25 +1,45 @@
 # Activity Diagram: Membuat Nota Pembayaran (SRS 3.3.7)
 
-```mermaid
-flowchart TD
-    Start([● Mulai]) --> A1[Admin Memilih Work Order yang Siap Ditagihkan]
-    A1 --> S1[Sistem Menampilkan Rincian Biaya Pesanan Pelanggan]
-    S1 --> A2[Admin Menekan Tombol: Buat / Cetak Nota]
-    A2 --> S2{Data Rincian Biaya Sudah Lengkap & Valid?}
-    
-    S2 -->|Tidak| S3[Sistem Tampilkan Peringatan: Lengkapi Rincian Biaya Dahulu]
-    S3 --> EndNode([◉ Selesai])
-    
-    S2 -->|Ya| S4[Sistem Menghitung Total Biaya Akhir]
-    S4 --> S5[Sistem Menghasilkan Dokumen Nota Resmi Format PDF / Siap Cetak]
-    S5 --> S6[Sistem Menampilkan Pratinjau Dokumen Nota untuk Dikonfirmasi]
-    S6 --> EndNode
+> **Cara Pakai di Draw.io (Hasil Asli UML Swimlane):**
+> 1. Buka [draw.io](https://app.diagrams.net/).
+> 2. Klik menu **Arrange** > **Insert** > **Advanced** > **PlantUML**.
+> 3. Salin kode di bawah ini, tempel (*paste*), lalu klik **Insert**.
 
-    classDef startEnd fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#1B5E20;
-    classDef action fill:#FFFFFF,stroke:#37474F,stroke-width:1.5px,color:#263238;
-    classDef decision fill:#FFF9C4,stroke:#FBC02D,stroke-width:2px,color:#F57F17;
-    
-    class Start,EndNode startEnd;
-    class A1,S1,A2,S3,S4,S5,S6 action;
-    class S2 decision;
+```plantuml
+@startuml
+title AD-07: Membuat Nota Pembayaran
+skinparam shadowing false
+skinparam activity {
+  BackgroundColor White
+  BorderColor #222222
+  ArrowColor #222222
+  DiamondBackgroundColor White
+  DiamondBorderColor #222222
+}
+
+|Admin|
+start
+:Pilih Work Order yang siap ditagihkan;
+
+|Sistem|
+:Tampilkan rincian biaya pesanan pelanggan;
+
+|Admin|
+:Klik tombol Buat / Cetak Nota;
+
+|Sistem|
+:Periksa kelengkapan dan validitas rincian biaya;
+if () then ([Belum Lengkap])
+  :Tampilkan peringatan lengkapi rincian biaya dahulu;
+  stop
+else ([Lengkap & Valid])
+  :Hitung total biaya akhir;
+  :Simpan data nota ke database;
+  :Hasilkan dokumen nota resmi format PDF;
+  :Tampilkan pratinjau dokumen nota;
+  |Admin|
+  :Konfirmasi dan cetak nota pembayaran;
+  stop
+endif
+@enduml
 ```

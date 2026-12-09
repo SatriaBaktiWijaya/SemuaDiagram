@@ -1,24 +1,40 @@
 # Activity Diagram: Melakukan Login (SRS 3.3.1)
 
-```mermaid
-flowchart TD
-    Start([● Mulai]) --> A1[Buka Halaman Login]
-    A1 --> S1[Sistem Menampilkan Form Login]
-    S1 --> A2[Masukkan Username dan Password]
-    A2 --> A3[Klik Tombol Login]
-    A3 --> S2{Data Login Valid?}
-    
-    S2 -->|Ya| S3[Sistem Menampilkan Dashboard Sesuai Peran]
-    S3 --> EndNode([◉ Selesai])
-    
-    S2 -->|Tidak| S4[Sistem Menampilkan Pesan Gagal Login]
-    S4 --> A2
+> **Cara Pakai di Draw.io (Hasil Asli UML Swimlane):**
+> 1. Buka [draw.io](https://app.diagrams.net/).
+> 2. Klik menu **Arrange** > **Insert** > **Advanced** > **PlantUML**.
+> 3. Salin kode di bawah ini, tempel (*paste*), lalu klik **Insert**.
 
-    classDef startEnd fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#1B5E20;
-    classDef action fill:#FFFFFF,stroke:#37474F,stroke-width:1.5px,color:#263238;
-    classDef decision fill:#FFF9C4,stroke:#FBC02D,stroke-width:2px,color:#F57F17;
-    
-    class Start,EndNode startEnd;
-    class A1,S1,A2,A3,S3,S4 action;
-    class S2 decision;
+```plantuml
+@startuml
+title AD-01: Melakukan Login
+skinparam shadowing false
+skinparam activity {
+  BackgroundColor White
+  BorderColor #222222
+  ArrowColor #222222
+  DiamondBackgroundColor White
+  DiamondBorderColor #222222
+}
+
+|Pengguna (Admin / Marketing / Produksi)|
+start
+:Buka halaman login;
+
+|Sistem|
+:Tampilkan form login;
+
+|Pengguna (Admin / Marketing / Produksi)|
+repeat
+  :Masukkan username dan password;
+  :Klik tombol Login;
+  |Sistem|
+  :Validasi kredensial pengguna;
+  backward :Tampilkan pesan kesalahan login;
+repeat while () is ([Tidak Valid]) not ([Valid])
+
+:Buat sesi dan identifikasi role;
+:Tampilkan dashboard sesuai role;
+stop
+@enduml
 ```

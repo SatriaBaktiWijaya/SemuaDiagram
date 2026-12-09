@@ -1,27 +1,30 @@
 # Sequence Diagram: Mencari Work Order (SRS 3.2.5)
 
-```mermaid
-sequenceDiagram
-    autonumber
-    actor Staf as Admin / Marketing
-    participant WOUI as View: WorkOrderPage
-    participant WOCtrl as Controller: WorkOrderController
-    participant WOModel as Model: WorkOrder
-    participant DB as Database (MySQL)
+> **Standar BCE (Boundary – Control – Entity):** Hanya menggunakan **Actor**, **Boundary**, **Control**, dan **Entity**.
+> **Cara Pakai di Draw.io:** Klik **Arrange** > **Insert** > **Advanced** > **PlantUML...**, lalu salin kode di bawah.
 
-    Staf->>WOUI: 1. Masukkan kata kunci pada kolom pencarian (ID WO / Nama Pelanggan)
-    Staf->>WOUI: 2. Tekan Enter / klik ikon cari
-    WOUI->>WOCtrl: 3. search(keyword)
-    WOCtrl->>WOModel: 4. searchWorkOrders(keyword)
-    WOModel->>DB: 5. SELECT * FROM work_orders WHERE id_wo LIKE %key% OR nama_pelanggan LIKE %key%
-    DB-->>WOModel: 6. Hasil query data (List / Empty)
-    WOModel-->>WOCtrl: 7. Kumpulan record yang cocok
+```plantuml
+@startuml
+title SD-05: Mencari Work Order
+autonumber
+skinparam shadowing false
 
-    alt Data Ditemukan
-        WOCtrl-->>WOUI: 8. Kirim kumpulan record yang relevan
-        WOUI-->>Staf: 9. Tampilkan baris data Work Order yang cocok di tabel
-    else Data Tidak Ditemukan
-        WOCtrl-->>WOUI: 8b. Kirim respon kosong
-        WOUI-->>Staf: 9b. Tampilkan pesan peringatan: "Data tidak ditemukan"
-    end
+actor "Admin / Marketing" as Staf
+boundary "WorkOrderPage" as WOUI
+control "WorkOrderController" as WOCtrl
+entity "WorkOrder" as WOModel
+
+Staf -> WOUI : Masukkan kata kunci (ID WO / Nama Pelanggan) & tekan Cari
+WOUI -> WOCtrl : search(keyword)
+WOCtrl -> WOModel : searchWorkOrders(keyword)
+WOModel --> WOCtrl : Return hasil pencarian (List / Empty)
+
+alt Data Ditemukan
+    WOCtrl --> WOUI : Kirim daftar Work Order yang relevan
+    WOUI --> Staf : Tampilkan baris data Work Order yang cocok
+else Data Tidak Ditemukan
+    WOCtrl --> WOUI : Kirim respon kosong
+    WOUI --> Staf : Tampilkan pesan peringatan "Data tidak ditemukan"
+end
+@enduml
 ```

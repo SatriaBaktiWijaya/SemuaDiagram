@@ -18,6 +18,7 @@ Seluruh diagram telah dipisahkan menjadi file `.md` tersendiri agar Anda dapat l
 | 4 | **Entity Relationship Diagram (ERD)** | [04_erd_diagram.md](file:///e:/Coding/PermodelanPerangkatLunak/diagrams/04_erd_diagram.md) | Skema relasional basis data MySQL lengkap dengan PK, FK, kolom created_at & updated_at di setiap tabel, dan panduan penataan 3-tier bebas tabrakan. |
 | 5 | **Activity Diagram (Kompilasi)** | [05_activity_diagram.md](file:///e:/Coding/PermodelanPerangkatLunak/diagrams/05_activity_diagram.md) | Kompilasi seluruh 7 Activity Diagram sesuai Bab 3.3 dokumen SRS. |
 | 6 | **Sequence Diagram (Kompilasi)** | [06_sequence_diagram.md](file:///e:/Coding/PermodelanPerangkatLunak/diagrams/06_sequence_diagram.md) | Kompilasi seluruh 7 Sequence Diagram sesuai alur interaksi Bab 3.2 dokumen SRS. |
+| 7 | **Utility Tree (Tabel 2.7)** | [07_utility_tree.md](file:///e:/Coding/PermodelanPerangkatLunak/diagrams/07_utility_tree.md) | Pohon atribut kualitas (Security, Reliability, Performance, Availability, Maintainability, Usability, Compatibility) beserta skenario ASR dan prioritas. |
 
 ---
 

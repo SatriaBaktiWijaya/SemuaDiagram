@@ -1,22 +1,35 @@
 # Activity Diagram: Mencari Work Order (SRS 3.3.5)
 
-```mermaid
-flowchart TD
-    Start([● Mulai]) --> A1[Masukkan Kata Kunci Pencarian Pada Kolom Input<br/>(Contoh: ID Work Order / Nama Pelanggan)]
-    A1 --> S1[Sistem Memfilter Data Work Order Sesuai Kata Kunci]
-    S1 --> S2{Data Sesuai Ditemukan?}
-    
-    S2 -->|Ya| S3[Sistem Menampilkan Daftar Hasil Pencarian yang Relevan]
-    S3 --> EndNode([◉ Selesai])
-    
-    S2 -->|Tidak| S4[Sistem Menampilkan Pesan Peringatan: Data Tidak Ditemukan]
-    S4 --> EndNode
+> **Cara Pakai di Draw.io (Hasil Asli UML Swimlane):**
+> 1. Buka [draw.io](https://app.diagrams.net/).
+> 2. Klik menu **Arrange** > **Insert** > **Advanced** > **PlantUML**.
+> 3. Salin kode di bawah ini, tempel (*paste*), lalu klik **Insert**.
 
-    classDef startEnd fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#1B5E20;
-    classDef action fill:#FFFFFF,stroke:#37474F,stroke-width:1.5px,color:#263238;
-    classDef decision fill:#FFF9C4,stroke:#FBC02D,stroke-width:2px,color:#F57F17;
-    
-    class Start,EndNode startEnd;
-    class A1,S1,S3,S4 action;
-    class S2 decision;
+```plantuml
+@startuml
+title AD-05: Mencari Work Order
+skinparam shadowing false
+skinparam activity {
+  BackgroundColor White
+  BorderColor #222222
+  ArrowColor #222222
+  DiamondBackgroundColor White
+  DiamondBorderColor #222222
+}
+
+|Admin / Marketing|
+start
+:Masukkan kata kunci (ID WO / Nama Pelanggan);
+:Tekan Enter atau klik ikon Cari;
+
+|Sistem|
+:Filter data Work Order sesuai kata kunci;
+if () then ([Data Ditemukan])
+  :Tampilkan daftar hasil pencarian yang relevan;
+  stop
+else ([Tidak Ditemukan])
+  :Tampilkan pesan data tidak ditemukan;
+  stop
+endif
+@enduml
 ```

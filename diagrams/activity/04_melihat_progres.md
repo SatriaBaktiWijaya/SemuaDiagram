@@ -1,23 +1,37 @@
 # Activity Diagram: Melihat Progress (Pelanggan) (SRS 3.3.4)
 
-```mermaid
-flowchart TD
-    Start([● Mulai]) --> C1[Pelanggan Scan QR Code / Buka URL Tracking]
-    C1 --> S1[Sistem Menerima Parameter & Mengambil Data Progres]
-    S1 --> S2{Data Progres Tersedia di Sistem?}
-    
-    S2 -->|Ya| S3[Sistem Tampilkan Informasi Progres & Foto Dokumentasi]
-    S3 --> C2[Pelanggan Memantau Status Pengerjaan Terkini]
-    C2 --> EndNode([◉ Selesai])
-    
-    S2 -->|Tidak| S4[Sistem Tampilkan Pesan: Data Progres Belum Tersedia]
-    S4 --> EndNode
+> **Cara Pakai di Draw.io (Hasil Asli UML Swimlane):**
+> 1. Buka [draw.io](https://app.diagrams.net/).
+> 2. Klik menu **Arrange** > **Insert** > **Advanced** > **PlantUML**.
+> 3. Salin kode di bawah ini, tempel (*paste*), lalu klik **Insert**.
 
-    classDef startEnd fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#1B5E20;
-    classDef action fill:#FFFFFF,stroke:#37474F,stroke-width:1.5px,color:#263238;
-    classDef decision fill:#FFF9C4,stroke:#FBC02D,stroke-width:2px,color:#F57F17;
-    
-    class Start,EndNode startEnd;
-    class C1,S1,S3,C2,S4 action;
-    class S2 decision;
+```plantuml
+@startuml
+title AD-04: Melihat Progress (Pelanggan)
+skinparam shadowing false
+skinparam activity {
+  BackgroundColor White
+  BorderColor #222222
+  ArrowColor #222222
+  DiamondBackgroundColor White
+  DiamondBorderColor #222222
+}
+
+|Pelanggan|
+start
+:Pindai QR Code atau buka URL tracking;
+
+|Sistem|
+:Terima parameter token dan ambil data progres;
+if () then ([Data Tersedia])
+  :Tampilkan informasi progres dan foto dokumentasi;
+  |Pelanggan|
+  :Pantau status pengerjaan terkini;
+  stop
+else ([Data Belum Tersedia])
+  |Sistem|
+  :Tampilkan pesan data progres belum tersedia;
+  stop
+endif
+@enduml
 ```

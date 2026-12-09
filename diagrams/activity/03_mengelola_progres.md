@@ -1,39 +1,60 @@
 # Activity Diagram: Mengelola Progress (SRS 3.3.3)
 
-```mermaid
-flowchart TD
-    Start([● Mulai]) --> P1[Pilih Work Order yang Sedang Dikerjakan]
-    P1 --> S1[Sistem Tampilkan Detail WO & Form Progres]
-    S1 --> P2[Isi Informasi Progres Pengerjaan]
-    P2 --> P3[Unggah Foto / Dokumen Pendukung Pengerjaan]
-    P3 --> P4[Klik Tombol Simpan]
-    P4 --> S2{Data dan Format File Valid?}
-    
-    S2 -->|Tidak| S3[Sistem Tampilkan Pesan Kesalahan Unggah]
-    S3 --> P2
-    
-    S2 -->|Ya| S4[Sistem Menyimpan Data Progres Baru]
-    S4 --> S6[Sistem Tampilkan Notifikasi Berhasil Simpan]
-    S6 --> P5{Pekerjaan Telah Selesai Semua?}
+> **Cara Pakai di Draw.io (Hasil Asli UML Swimlane):**
+> 1. Buka [draw.io](https://app.diagrams.net/).
+> 2. Klik menu **Arrange** > **Insert** > **Advanced** > **PlantUML**.
+> 3. Salin kode di bawah ini, tempel (*paste*), lalu klik **Insert**.
 
-    P5 -->|Belum Selesai| EndNode([◉ Selesai])
-    
-    P5 -->|Ya, Tandai Selesai| P6[Klik Tombol Selesaikan Progres]
-    P6 --> S7[Sistem Tampilkan Dialog Konfirmasi Penyelesaian]
-    S7 --> P7{Konfirmasi Penyelesaian Progres?}
-    
-    P7 -->|Batal| S8[Tutup Dialog & Pertahankan Status Sebelumnya]
-    S8 --> EndNode
-    
-    P7 -->|Ya Selesai| S9[Sistem Ubah Status WO Menjadi Selesai]
-    S9 --> S10[Sistem Tampilkan Notifikasi Selesai Berhasil]
-    S10 --> EndNode
+```plantuml
+@startuml
+title AD-03: Mengelola Progress
+skinparam shadowing false
+skinparam activity {
+  BackgroundColor White
+  BorderColor #222222
+  ArrowColor #222222
+  DiamondBackgroundColor White
+  DiamondBorderColor #222222
+}
 
-    classDef startEnd fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#1B5E20;
-    classDef action fill:#FFFFFF,stroke:#37474F,stroke-width:1.5px,color:#263238;
-    classDef decision fill:#FFF9C4,stroke:#FBC02D,stroke-width:2px,color:#F57F17;
-    
-    class Start,EndNode startEnd;
-    class P1,S1,P2,P3,P4,S3,S4,S6,P6,S7,S8,S9,S10 action;
-    class S2,P5,P7 decision;
+|Bagian Produksi|
+start
+:Pilih Work Order yang sedang dikerjakan;
+
+|Sistem|
+:Tampilkan detail Work Order dan form progres;
+
+|Bagian Produksi|
+repeat
+  :Isi keterangan tahapan pengerjaan;
+  :Unggah foto dokumentasi pengerjaan;
+  :Klik tombol Simpan Progres;
+  |Sistem|
+  :Validasi data dan format berkas foto;
+  backward :Tampilkan pesan kesalahan unggah;
+repeat while () is ([Tidak Valid]) not ([Valid])
+
+:Simpan data progres dan foto ke server;
+:Tampilkan notifikasi progres berhasil disimpan;
+
+|Bagian Produksi|
+if () then ([Belum Selesai])
+  stop
+else ([Pekerjaan Selesai])
+  :Klik tombol Selesaikan Pekerjaan;
+  |Sistem|
+  :Tampilkan dialog konfirmasi penyelesaian;
+  |Bagian Produksi|
+  if () then ([Batal])
+    |Sistem|
+    :Tutup dialog dan pertahankan status;
+    stop
+  else ([Ya, Selesai])
+    |Sistem|
+    :Ubah status Work Order menjadi Selesai;
+    :Tampilkan notifikasi pekerjaan selesai;
+    stop
+  endif
+endif
+@enduml
 ```
