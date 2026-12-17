@@ -30,35 +30,36 @@ if () then ([Data Belum Tersedia])
   :Tampilkan pesan informasi\ndata progres belum tersedia;
   stop
 else ([Data Tersedia])
-  :Tampilkan halaman pelacakan pesanan;
-  |Pelanggan|
-  :Pilih informasi atau aksi pada halaman pelacakan;
-  if () then ([Lihat Riwayat Progres])
-    |Sistem|
-    :Tampilkan riwayat status progres &\nfoto dokumentasi pengerjaan;
-    |Pelanggan|
-    :Pantau status pengerjaan terkini;
-    stop
-  elseif () then ([Lihat Rincian Nota])
-    |Sistem|
-    :Tampilkan rincian biaya & dokumen\nnota pembayaran (jika tersedia);
-    |Pelanggan|
-    :Periksa rincian biaya &\nstatus pembayaran nota;
-    stop
-  else ([Unggah Bukti Pembayaran])
-    |Pelanggan|
-    repeat
-      :Pilih berkas bukti pembayaran\n(atau unggah ulang jika status "Ditolak");
-      :Klik tombol "Unggah Bukti Pembayaran";
-      |Sistem|
-      :Validasi format & ukuran berkas\nbukti pembayaran;
-      backward :Tampilkan pesan kesalahan unggahan\n& minta unggah ulang file valid;
-    repeat while () is ([Tidak Valid]) not ([Valid])
-    :Simpan berkas bukti pembayaran ke server storage;
-    :Ubah status_pembayaran nota menjadi "Menunggu Validasi";
-    :Tampilkan notifikasi bukti pembayaran berhasil diunggah;
-    stop
-  endif
 endif
+
+|Sistem|
+:Tampilkan halaman pelacakan pesanan\n(riwayat progres, foto dokumentasi,\n& rincian nota jika tersedia);
+
+|Pelanggan|
+:Pantau riwayat status progres &\nfoto dokumentasi pengerjaan;
+
+if () then ([Lihat Rincian Nota])
+  :Periksa rincian biaya, dokumen nota,\n& status pembayaran;
+else ([Tidak])
+endif
+
+if () then ([Tidak Unggah Bukti])
+  stop
+else ([Unggah Bukti Pembayaran])
+endif
+
+|Pelanggan|
+repeat
+  :Pilih berkas bukti pembayaran\n(atau unggah ulang jika status "Ditolak");
+  :Klik tombol "Unggah Bukti Pembayaran";
+  |Sistem|
+  :Validasi format & ukuran berkas\nbukti pembayaran;
+  backward :Tampilkan pesan kesalahan unggahan\n& minta unggah ulang file valid;
+repeat while () is ([Tidak Valid]) not ([Valid])
+
+:Simpan berkas bukti pembayaran ke server storage;
+:Ubah status_pembayaran nota menjadi "Menunggu Validasi";
+:Tampilkan notifikasi bukti pembayaran berhasil diunggah;
+stop
 @enduml
 ```

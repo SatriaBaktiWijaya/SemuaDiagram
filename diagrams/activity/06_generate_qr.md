@@ -27,14 +27,12 @@ start
 :Deteksi Work Order berhasil disimpan &\nambil id_work_order;
 :Generate gambar QR Code unik &\ntoken pelacakan (qr_token);
 :Simpan berkas gambar QR ke server storage &\ntautkan qr_code_path serta qr_token di database;
-:Periksa ketersediaan & format nomor telepon pelanggan;
+:Periksa ketersediaan & format\nnomor telepon pelanggan;
 
 if () then ([Nomor Kosong / Tidak Valid])
+  |Sistem|
   :Batalkan pengiriman tautan otomatis\n(WO & QR Code tetap tersimpan);
   :Tampilkan peringatan nomor tidak valid &\nsediakan opsi unduh QR / salin tautan manual;
-  |Admin / Marketing|
-  :Unduh gambar QR Code atau\nsalin tautan pelacakan manual;
-  stop
 else ([Nomor Valid])
   |Sistem|
   :Kirim request tautan pelacakan pesanan\nke Send Gateway API;
@@ -42,17 +40,17 @@ else ([Nomor Valid])
   :Proses pengiriman pesan tautan tracking\nke nomor pelanggan;
   |Sistem|
   if () then ([Koneksi Gagal / Timeout])
-    :Jalankan exception handling & catat error log\n(jangan batalkan simpan WO & QR Code);
+    |Sistem|
+    :Jalankan exception handling & catat error log\n(WO & QR Code tetap tersimpan);
     :Tampilkan notifikasi pengiriman gagal &\narahkan unduh QR / salin tautan manual;
-    |Admin / Marketing|
-    :Unduh gambar QR Code atau\nsalin tautan pelacakan manual;
-    stop
   else ([Berhasil Terkirim])
+    |Sistem|
     :Tampilkan notifikasi QR Code siap &\ntautan pelacakan berhasil terkirim;
-    |Admin / Marketing|
-    :Lihat, unduh, atau cetak QR Code;
-    stop
   endif
 endif
+
+|Admin / Marketing|
+:Lihat, unduh QR Code, atau\nsalin tautan pelacakan;
+stop
 @enduml
 ```

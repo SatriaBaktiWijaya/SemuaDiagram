@@ -39,30 +39,29 @@ if () then ([Buat Nota Baru])
     :Simpan data nota ke database\ndengan status awal "Belum Bayar";
     :Hasilkan dokumen nota resmi format PDF / cetak;
     :Tampilkan pratinjau dokumen nota;
-    |Admin|
-    :Konfirmasi, unduh, atau cetak nota pembayaran;
-    stop
   endif
+  |Admin|
+  :Konfirmasi, unduh, atau cetak nota pembayaran;
+  stop
 else ([Validasi Bukti Pembayaran])
-  |Admin|
-  :Pilih data nota berstatus "Menunggu Validasi";
-  |Sistem|
-  :Tampilkan detail nota beserta\nberkas/foto bukti transfer pelanggan;
-  |Admin|
-  :Periksa kesesuaian nominal &\nkeabsahan bukti pembayaran;
-  if () then ([Valid: DP / Lunas])
-    :Pilih keputusan validasi ("DP" atau "Lunas");
-    |Sistem|
-    :Perbarui status_pembayaran nota\nmenjadi "DP" atau "Lunas";
-    :Tampilkan notifikasi status validasi\npembayaran berhasil diperbarui;
-    stop
-  else ([Tidak Valid: Ditolak])
-    :Pilih keputusan validasi "Ditolak";
-    |Sistem|
-    :Perbarui status_pembayaran nota menjadi "Ditolak"\n(pelanggan dapat mengunggah ulang bukti);
-    :Tampilkan notifikasi bukti pembayaran ditolak;
-    stop
-  endif
 endif
+
+|Admin|
+:Pilih data nota berstatus "Menunggu Validasi";
+|Sistem|
+:Tampilkan detail nota beserta\nberkas/foto bukti transfer pelanggan;
+|Admin|
+:Periksa kesesuaian nominal &\nkeabsahan bukti pembayaran;
+:Kirim keputusan validasi\n("DP", "Lunas", atau "Ditolak");
+
+|Sistem|
+if () then ([Valid: DP / Lunas])
+  :Perbarui status_pembayaran nota\nmenjadi "DP" atau "Lunas";
+  :Tampilkan notifikasi status validasi\npembayaran berhasil diperbarui;
+else ([Tidak Valid: Ditolak])
+  :Perbarui status_pembayaran nota menjadi "Ditolak"\n(pelanggan dapat mengunggah ulang bukti);
+  :Tampilkan notifikasi bukti pembayaran ditolak;
+endif
+stop
 @enduml
 ```

@@ -6,7 +6,260 @@ Hierarki pewarisan (*inheritance / generalization*) dirancang secara teratur **d
 
 ---
 
-## 1. Kode Mermaid (Siap Di-import ke Draw.io)
+## 🌟 OPSI 1: Kode PlantUML Rasio A4 Portrait (PALING TAJAM & JELAS DI WORD — Direkomendasikan)
+
+Format **PlantUML** ini menyusun 3 lapisan secara vertikal (*Controller Layer → Service Layer → Model Layer*, maksimal 3 kelas per baris) sehingga menghasilkan proporsi **`1175 × 1702 px` (rasio `0.69`, persis area isi kertas A4 Portrait Word)** dengan teks **~2,5× lebih besar, kontras tinggi, dan tajam** dibanding layout lebar Mermaid.
+
+> **Cara Import ke Draw.io & Ekspor Tajam ke Word:**
+> 1. Buka [draw.io](https://app.diagrams.net/).
+> 2. Klik menu **Arrange** > **Insert** > **Advanced** > **PlantUML...**.
+> 3. Salin (*copy*) seluruh kode di bawah ini (dari `@startuml` sampai `@enduml`) dan klik **Insert**.
+> 4. Saat ekspor untuk Word: klik **File** > **Export as** > **PNG...**, set **Zoom: `200%` atau `300%`** (atau ekspor **SVG** agar vektor 100% tajam tanpa pecah di Word).
+
+```plantuml
+@startuml
+top to bottom direction
+skinparam shadowing false
+skinparam linetype polyline
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam classFontSize 14
+skinparam classFontStyle bold
+skinparam classAttributeFontSize 12
+skinparam nodesep 18
+skinparam ranksep 30
+skinparam packageStyle rectangle
+skinparam class {
+  BackgroundColor White
+  BorderColor #1E293B
+  ArrowColor #334155
+  HeaderBackgroundColor #EFF6FF
+}
+
+package "1. Controller Layer (MVC)" as CtrlPkg #F8FAFC {
+  abstract class BaseController {
+    #currentRequest : Request
+    #session : SessionManager
+    #validator : Validator
+    +validate(rules) : Boolean
+    +middleware(name) : Void
+    +sendResponse(data, msg) : Response
+  }
+
+  class AuthController {
+    -userModel : User
+    -guard : String
+    -maxLoginAttempts : Int
+    -redirectPath : String
+    +showLoginForm() : View
+    +authenticate(request) : Response
+    +logout() : Redirect
+  }
+
+  class WorkOrderController {
+    -workOrderModel : WorkOrder
+    -barangModel : Barang
+    -pelangganModel : Pelanggan
+    -qrService : QRCodeGenerator
+    -sendGatewayService : SendGatewayService
+    -fileStorage : FileStorage
+    +index() / create() / show(id_wo)
+    +store(request) / edit(id_wo)
+    +update(request, id_wo)
+    +destroy(id_wo) / search(keyword)
+  }
+
+  class ProgresController {
+    -progresModel : ProgresPengerjaan
+    -workOrderModel : WorkOrder
+    -fileStorage : FileStorage
+    -allowedFileTypes : String
+    +index(id_wo) : View
+    +updateProgress(request) : Response
+    +uploadMedia(file) : String
+    +completeProgress(id_wo) : Response
+  }
+
+  class TrackingController {
+    -progresModel : ProgresPengerjaan
+    -workOrderModel : WorkOrder
+    -notaModel : NotaPembayaran
+    -fileStorage : FileStorage
+    -publicQrToken : String
+    +trackByQR(qr_token) : View
+    +showPublicProgress(qr_token) : View
+    +uploadBuktiPembayaran(qr_token, file)
+  }
+
+  class NotaController {
+    -notaModel : NotaPembayaran
+    -workOrderModel : WorkOrder
+    -pdfService : PDFGenerator
+    -defaultPpnRate : Decimal
+    +create(id_wo) / store(request)
+    +validasiPembayaran(id_nota, status)
+    +exportPDF(id_nota) / preview(id_nota)
+  }
+
+  BaseController <|-- AuthController
+  BaseController <|-- WorkOrderController
+  BaseController <|-- ProgresController
+  AuthController -[hidden]down- TrackingController
+  WorkOrderController -[hidden]down- NotaController
+  BaseController <|-- TrackingController
+  BaseController <|-- NotaController
+}
+
+package "2. Service Layer (DIP)" as SvcPkg #FFFBEB {
+  class QRCodeGenerator {
+    -storagePath : String
+    +generateQRCode(id_wo) : String
+  }
+  class SendGatewayService {
+    -apiEndpoint : String
+    -apiKey : String
+    +sendTrackingLink(no_telp, url_tracking)
+  }
+  class PDFGenerator {
+    -templatePath : String
+    +generateNotaPDF(nota) : File
+  }
+}
+
+package "3. Model Layer (Domain & Eloquent ORM)" as ModPkg #F0FDF4 {
+  abstract class BaseModel {
+    #primaryKey : String
+    #created_at : DateTime
+    #updated_at : DateTime
+    +save() : Boolean
+    +delete() : Boolean
+    +find(id) : Object
+  }
+
+  class User {
+    -id_user : String
+    -username : String
+    -password : String
+    -nama_lengkap : String
+    -role : String
+    +login(username, password) : Boolean
+    +logout() : Void
+    +getRole() : String
+  }
+
+  class Pelanggan {
+    -id_pelanggan : String
+    -nama_pelanggan : String
+    -nomor_telepon : String
+    -alamat_pelanggan : Text
+    +tambahPelanggan() : Boolean
+    +updateProfil() : Boolean
+    +getRiwayatPesanan() : List<WorkOrder>
+  }
+
+  class WorkOrder {
+    -id_work_order : String
+    -tanggal_wo : Date
+    -id_pelanggan : String
+    -id_user : String
+    -status_wo : String
+    -total_estimasi_biaya : Decimal
+    -qr_code_path : String
+    -qr_token : String
+    +createWO() / updateWO() / deleteWO()
+    +searchWO(keyword) / getDetailWO()
+  }
+
+  class Barang {
+    -id_barang : String
+    -id_work_order : String
+    -nama_barang : String
+    -spesifikasi_barang : Text
+    -jumlah : Integer
+    -satuan : String
+    +simpanBarang() : Boolean
+    +updateBarang() : Boolean
+    +deleteBarang() : Boolean
+  }
+
+  class ProgresPengerjaan {
+    -id_progres : String
+    -id_work_order : String
+    -id_user_produksi : String
+    -tanggal_update : DateTime
+    -status_progres : String
+    -dokumentasi_progres : String
+    -catatan_pengerjaan : Text
+    +tambahProgres() : Boolean
+    +updateStatus() : Boolean
+    +uploadDokumentasi(file) : String
+    +getRiwayatProgres()
+  }
+
+  class NotaPembayaran {
+    -id_nota : String
+    -id_work_order : String
+    -id_user_admin : String
+    -tanggal_nota : Date
+    -rincian_biaya : Text
+    -total_biaya : Decimal
+    -status_pembayaran : String
+    -bukti_pembayaran : String
+    +kalkulasiTotal() : Decimal
+    +generateNotaPDF() : File
+    +simpanBuktiPembayaran(filePath)
+    +validasiPembayaran(status)
+    +cetakNota() : Void
+  }
+
+  BaseModel <|-- User
+  BaseModel <|-- Pelanggan
+  BaseModel <|-- WorkOrder
+  User -[hidden]down- Barang
+  Pelanggan -[hidden]down- ProgresPengerjaan
+  WorkOrder -[hidden]down- NotaPembayaran
+  BaseModel <|-- Barang
+  BaseModel <|-- ProgresPengerjaan
+  BaseModel <|-- NotaPembayaran
+
+  User "1" --> "0..*" WorkOrder : input
+  Pelanggan "1" --> "1..*" WorkOrder : pesan
+  WorkOrder "1" *-- "1..*" Barang : item
+  WorkOrder "1" *-- "1..*" ProgresPengerjaan : tahapan
+  User "1" --> "0..*" ProgresPengerjaan : update
+  WorkOrder "1" -- "0..1" NotaPembayaran : nota
+  User "1" --> "0..*" NotaPembayaran : terbit/validasi
+}
+
+' Paksa 3 layer bertumpuk vertikal (rasio A4 Portrait)
+TrackingController -[hidden]down- QRCodeGenerator
+NotaController -[hidden]down- PDFGenerator
+QRCodeGenerator -[hidden]down- BaseModel
+SendGatewayService -[hidden]down- BaseModel
+PDFGenerator -[hidden]down- BaseModel
+
+' Dependensi Controller -> Service
+WorkOrderController ..> QRCodeGenerator
+WorkOrderController ..> SendGatewayService
+NotaController ..> PDFGenerator
+
+' Dependensi Controller -> Model
+AuthController ..> User
+WorkOrderController ..> WorkOrder
+WorkOrderController ..> Barang
+WorkOrderController ..> Pelanggan
+ProgresController ..> ProgresPengerjaan
+ProgresController ..> WorkOrder : end progress
+TrackingController ..> ProgresPengerjaan
+TrackingController ..> WorkOrder
+TrackingController ..> NotaPembayaran
+NotaController ..> NotaPembayaran
+@enduml
+```
+
+---
+
+## 🌟 OPSI 2: Kode Mermaid (Alternatif untuk Preview Browser / Mermaid)
 
 > **Cara Import ke Draw.io:**
 > 1. Buka [draw.io](https://app.diagrams.net/).

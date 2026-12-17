@@ -284,36 +284,37 @@ if () then ([Data Belum Tersedia])
   :Tampilkan pesan informasi\ndata progres belum tersedia;
   stop
 else ([Data Tersedia])
-  :Tampilkan halaman pelacakan pesanan;
-  |Pelanggan|
-  :Pilih informasi atau aksi pada halaman pelacakan;
-  if () then ([Lihat Riwayat Progres])
-    |Sistem|
-    :Tampilkan riwayat status progres &\nfoto dokumentasi pengerjaan;
-    |Pelanggan|
-    :Pantau status pengerjaan terkini;
-    stop
-  elseif () then ([Lihat Rincian Nota])
-    |Sistem|
-    :Tampilkan rincian biaya & dokumen\nnota pembayaran (jika tersedia);
-    |Pelanggan|
-    :Periksa rincian biaya &\nstatus pembayaran nota;
-    stop
-  else ([Unggah Bukti Pembayaran])
-    |Pelanggan|
-    repeat
-      :Pilih berkas bukti pembayaran\n(atau unggah ulang jika status "Ditolak");
-      :Klik tombol "Unggah Bukti Pembayaran";
-      |Sistem|
-      :Validasi format & ukuran berkas\nbukti pembayaran;
-      backward :Tampilkan pesan kesalahan unggahan\n& minta unggah ulang file valid;
-    repeat while () is ([Tidak Valid]) not ([Valid])
-    :Simpan berkas bukti pembayaran ke server storage;
-    :Ubah status_pembayaran nota menjadi "Menunggu Validasi";
-    :Tampilkan notifikasi bukti pembayaran berhasil diunggah;
-    stop
-  endif
 endif
+
+|Sistem|
+:Tampilkan halaman pelacakan pesanan\n(riwayat progres, foto dokumentasi,\n& rincian nota jika tersedia);
+
+|Pelanggan|
+:Pantau riwayat status progres &\nfoto dokumentasi pengerjaan;
+
+if () then ([Lihat Rincian Nota])
+  :Periksa rincian biaya, dokumen nota,\n& status pembayaran;
+else ([Tidak])
+endif
+
+if () then ([Tidak Unggah Bukti])
+  stop
+else ([Unggah Bukti Pembayaran])
+endif
+
+|Pelanggan|
+repeat
+  :Pilih berkas bukti pembayaran\n(atau unggah ulang jika status "Ditolak");
+  :Klik tombol "Unggah Bukti Pembayaran";
+  |Sistem|
+  :Validasi format & ukuran berkas\nbukti pembayaran;
+  backward :Tampilkan pesan kesalahan unggahan\n& minta unggah ulang file valid;
+repeat while () is ([Tidak Valid]) not ([Valid])
+
+:Simpan berkas bukti pembayaran ke server storage;
+:Ubah status_pembayaran nota menjadi "Menunggu Validasi";
+:Tampilkan notifikasi bukti pembayaran berhasil diunggah;
+stop
 @enduml
 ```
 
@@ -374,14 +375,12 @@ start
 :Deteksi Work Order berhasil disimpan &\nambil id_work_order;
 :Generate gambar QR Code unik &\ntoken pelacakan (qr_token);
 :Simpan berkas gambar QR ke server storage &\ntautkan qr_code_path serta qr_token di database;
-:Periksa ketersediaan & format nomor telepon pelanggan;
+:Periksa ketersediaan & format\nnomor telepon pelanggan;
 
 if () then ([Nomor Kosong / Tidak Valid])
+  |Sistem|
   :Batalkan pengiriman tautan otomatis\n(WO & QR Code tetap tersimpan);
   :Tampilkan peringatan nomor tidak valid &\nsediakan opsi unduh QR / salin tautan manual;
-  |Admin / Marketing|
-  :Unduh gambar QR Code atau\nsalin tautan pelacakan manual;
-  stop
 else ([Nomor Valid])
   |Sistem|
   :Kirim request tautan pelacakan pesanan\nke Send Gateway API;
@@ -389,18 +388,18 @@ else ([Nomor Valid])
   :Proses pengiriman pesan tautan tracking\nke nomor pelanggan;
   |Sistem|
   if () then ([Koneksi Gagal / Timeout])
-    :Jalankan exception handling & catat error log\n(jangan batalkan simpan WO & QR Code);
+    |Sistem|
+    :Jalankan exception handling & catat error log\n(WO & QR Code tetap tersimpan);
     :Tampilkan notifikasi pengiriman gagal &\narahkan unduh QR / salin tautan manual;
-    |Admin / Marketing|
-    :Unduh gambar QR Code atau\nsalin tautan pelacakan manual;
-    stop
   else ([Berhasil Terkirim])
+    |Sistem|
     :Tampilkan notifikasi QR Code siap &\ntautan pelacakan berhasil terkirim;
-    |Admin / Marketing|
-    :Lihat, unduh, atau cetak QR Code;
-    stop
   endif
 endif
+
+|Admin / Marketing|
+:Lihat, unduh QR Code, atau\nsalin tautan pelacakan;
+stop
 @enduml
 ```
 
@@ -438,30 +437,29 @@ if () then ([Buat Nota Baru])
     :Simpan data nota ke database\ndengan status awal "Belum Bayar";
     :Hasilkan dokumen nota resmi format PDF / cetak;
     :Tampilkan pratinjau dokumen nota;
-    |Admin|
-    :Konfirmasi, unduh, atau cetak nota pembayaran;
-    stop
   endif
+  |Admin|
+  :Konfirmasi, unduh, atau cetak nota pembayaran;
+  stop
 else ([Validasi Bukti Pembayaran])
-  |Admin|
-  :Pilih data nota berstatus "Menunggu Validasi";
-  |Sistem|
-  :Tampilkan detail nota beserta\nberkas/foto bukti transfer pelanggan;
-  |Admin|
-  :Periksa kesesuaian nominal &\nkeabsahan bukti pembayaran;
-  if () then ([Valid: DP / Lunas])
-    :Pilih keputusan validasi ("DP" atau "Lunas");
-    |Sistem|
-    :Perbarui status_pembayaran nota\nmenjadi "DP" atau "Lunas";
-    :Tampilkan notifikasi status validasi\npembayaran berhasil diperbarui;
-    stop
-  else ([Tidak Valid: Ditolak])
-    :Pilih keputusan validasi "Ditolak";
-    |Sistem|
-    :Perbarui status_pembayaran nota menjadi "Ditolak"\n(pelanggan dapat mengunggah ulang bukti);
-    :Tampilkan notifikasi bukti pembayaran ditolak;
-    stop
-  endif
 endif
+
+|Admin|
+:Pilih data nota berstatus "Menunggu Validasi";
+|Sistem|
+:Tampilkan detail nota beserta\nberkas/foto bukti transfer pelanggan;
+|Admin|
+:Periksa kesesuaian nominal &\nkeabsahan bukti pembayaran;
+:Kirim keputusan validasi\n("DP", "Lunas", atau "Ditolak");
+
+|Sistem|
+if () then ([Valid: DP / Lunas])
+  :Perbarui status_pembayaran nota\nmenjadi "DP" atau "Lunas";
+  :Tampilkan notifikasi status validasi\npembayaran berhasil diperbarui;
+else ([Tidak Valid: Ditolak])
+  :Perbarui status_pembayaran nota menjadi "Ditolak"\n(pelanggan dapat mengunggah ulang bukti);
+  :Tampilkan notifikasi bukti pembayaran ditolak;
+endif
+stop
 @enduml
 ```

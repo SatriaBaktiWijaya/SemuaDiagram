@@ -91,49 +91,33 @@ left to right direction
 skinparam shadowing false
 skinparam actorStyle awesome
 skinparam packageStyle rectangle
-skinparam nodesep 25
-skinparam ranksep 70
+skinparam nodesep 28
+skinparam ranksep 75
 skinparam usecase {
   BackgroundColor White
   BorderColor #2C3E50
   ArrowColor #2C3E50
 }
 
-' Aktor sisi kiri (terurut atas ke bawah agar 0 persilangan)
 actor "Marketing\n(3 Pengguna)" as Marketing
 actor "Produksi\n(45 Pengguna)" as Produksi
 actor "Pelanggan / Customer\n(Publik)" as Customer
-
-' Aktor sisi kanan (Admin sendiri agar 0 persilangan)
 actor "Admin\n(10 Pengguna)" as Admin
 
 rectangle "Sistem Informasi Work Order & Tracking Progress\nPT Alexander Cipta Karya" {
-  usecase "UC-06: Mengenerate QR Code" as UC6
   usecase "UC-02: Melakukan CRUD Work Order" as UC2
   usecase "UC-05: Mencari Work Order" as UC5
   usecase "UC-01: Melakukan Login" as UC1
   usecase "UC-03: Mengelola Progress" as UC3
   usecase "UC-07: Membuat Nota" as UC7
   usecase "UC-04: Melihat Progress" as UC4
+  usecase "UC-06: Mengenerate QR Code" as UC6
 
-  ' Kunci urutan vertikal 1 kolom agar tidak ada garis menembus oval
-  UC6 -[hidden]down- UC2
-  UC2 -[hidden]down- UC5
-  UC5 -[hidden]down- UC1
-  UC1 -[hidden]down- UC3
-  UC3 -[hidden]down- UC7
-  UC7 -[hidden]down- UC4
-
-  ' Relasi internal antar use case (bersebelahan langsung, 0 silang)
-  UC2 .up.> UC6 : <<include>>
-  UC5 .up.> UC2 : <<extend>>
+  ' <<include>> horizontal ke kanan, <<extend>> vertikal ke atas (terpisah penuh, 0 tabrakan)
+  UC2 ..> UC6 : <<include>>
+  UC5 .> UC2 : <<extend>>
 }
 
-' Kunci urutan vertikal aktor sisi kiri
-Marketing -[hidden]down- Produksi
-Produksi -[hidden]down- Customer
-
-' Relasi aktor sisi kiri (-->)
 Marketing --> UC2
 Marketing --> UC5
 Marketing --> UC1
@@ -143,12 +127,12 @@ Produksi --> UC3
 
 Customer --> UC4
 
-' Relasi aktor sisi kanan (<-- agar Admin otomatis di kanan, panah tetap dari Admin ke UC)
-UC2 <-- Admin
-UC5 <-- Admin
-UC1 <-- Admin
-UC3 <-- Admin
-UC7 <-- Admin
+' 3 strip (<---) menempatkan Admin tepat di luar kotak sistem di sisi kanan
+UC2 <--- Admin
+UC5 <--- Admin
+UC1 <--- Admin
+UC3 <--- Admin
+UC7 <--- Admin
 @enduml
 ```
 
@@ -258,6 +242,251 @@ flowchart LR
 ---
 
 ## 02. Class Diagram (Gambar 4.12)
+
+### 🌟 Opsi A: PlantUML Rasio A4 Portrait (Tajam & Jelas di Word — Direkomendasikan)
+
+```plantuml
+@startuml
+top to bottom direction
+skinparam shadowing false
+skinparam linetype polyline
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam classFontSize 14
+skinparam classFontStyle bold
+skinparam classAttributeFontSize 12
+skinparam nodesep 18
+skinparam ranksep 30
+skinparam packageStyle rectangle
+skinparam class {
+  BackgroundColor White
+  BorderColor #1E293B
+  ArrowColor #334155
+  HeaderBackgroundColor #EFF6FF
+}
+
+package "1. Controller Layer (MVC)" as CtrlPkg #F8FAFC {
+  abstract class BaseController {
+    #currentRequest : Request
+    #session : SessionManager
+    #validator : Validator
+    +validate(rules) : Boolean
+    +middleware(name) : Void
+    +sendResponse(data, msg) : Response
+  }
+
+  class AuthController {
+    -userModel : User
+    -guard : String
+    -maxLoginAttempts : Int
+    -redirectPath : String
+    +showLoginForm() : View
+    +authenticate(request) : Response
+    +logout() : Redirect
+  }
+
+  class WorkOrderController {
+    -workOrderModel : WorkOrder
+    -barangModel : Barang
+    -pelangganModel : Pelanggan
+    -qrService : QRCodeGenerator
+    -sendGatewayService : SendGatewayService
+    -fileStorage : FileStorage
+    +index() / create() / show(id_wo)
+    +store(request) / edit(id_wo)
+    +update(request, id_wo)
+    +destroy(id_wo) / search(keyword)
+  }
+
+  class ProgresController {
+    -progresModel : ProgresPengerjaan
+    -workOrderModel : WorkOrder
+    -fileStorage : FileStorage
+    -allowedFileTypes : String
+    +index(id_wo) : View
+    +updateProgress(request) : Response
+    +uploadMedia(file) : String
+    +completeProgress(id_wo) : Response
+  }
+
+  class TrackingController {
+    -progresModel : ProgresPengerjaan
+    -workOrderModel : WorkOrder
+    -notaModel : NotaPembayaran
+    -fileStorage : FileStorage
+    -publicQrToken : String
+    +trackByQR(qr_token) : View
+    +showPublicProgress(qr_token) : View
+    +uploadBuktiPembayaran(qr_token, file)
+  }
+
+  class NotaController {
+    -notaModel : NotaPembayaran
+    -workOrderModel : WorkOrder
+    -pdfService : PDFGenerator
+    -defaultPpnRate : Decimal
+    +create(id_wo) / store(request)
+    +validasiPembayaran(id_nota, status)
+    +exportPDF(id_nota) / preview(id_nota)
+  }
+
+  BaseController <|-- AuthController
+  BaseController <|-- WorkOrderController
+  BaseController <|-- ProgresController
+  AuthController -[hidden]down- TrackingController
+  WorkOrderController -[hidden]down- NotaController
+  BaseController <|-- TrackingController
+  BaseController <|-- NotaController
+}
+
+package "2. Service Layer (DIP)" as SvcPkg #FFFBEB {
+  class QRCodeGenerator {
+    -storagePath : String
+    +generateQRCode(id_wo) : String
+  }
+  class SendGatewayService {
+    -apiEndpoint : String
+    -apiKey : String
+    +sendTrackingLink(no_telp, url_tracking)
+  }
+  class PDFGenerator {
+    -templatePath : String
+    +generateNotaPDF(nota) : File
+  }
+}
+
+package "3. Model Layer (Domain & Eloquent ORM)" as ModPkg #F0FDF4 {
+  abstract class BaseModel {
+    #primaryKey : String
+    #created_at : DateTime
+    #updated_at : DateTime
+    +save() : Boolean
+    +delete() : Boolean
+    +find(id) : Object
+  }
+
+  class User {
+    -id_user : String
+    -username : String
+    -password : String
+    -nama_lengkap : String
+    -role : String
+    +login(username, password) : Boolean
+    +logout() : Void
+    +getRole() : String
+  }
+
+  class Pelanggan {
+    -id_pelanggan : String
+    -nama_pelanggan : String
+    -nomor_telepon : String
+    -alamat_pelanggan : Text
+    +tambahPelanggan() : Boolean
+    +updateProfil() : Boolean
+    +getRiwayatPesanan() : List<WorkOrder>
+  }
+
+  class WorkOrder {
+    -id_work_order : String
+    -tanggal_wo : Date
+    -id_pelanggan : String
+    -id_user : String
+    -status_wo : String
+    -total_estimasi_biaya : Decimal
+    -qr_code_path : String
+    -qr_token : String
+    +createWO() / updateWO() / deleteWO()
+    +searchWO(keyword) / getDetailWO()
+  }
+
+  class Barang {
+    -id_barang : String
+    -id_work_order : String
+    -nama_barang : String
+    -spesifikasi_barang : Text
+    -jumlah : Integer
+    -satuan : String
+    +simpanBarang() : Boolean
+    +updateBarang() : Boolean
+    +deleteBarang() : Boolean
+  }
+
+  class ProgresPengerjaan {
+    -id_progres : String
+    -id_work_order : String
+    -id_user_produksi : String
+    -tanggal_update : DateTime
+    -status_progres : String
+    -dokumentasi_progres : String
+    -catatan_pengerjaan : Text
+    +tambahProgres() : Boolean
+    +updateStatus() : Boolean
+    +uploadDokumentasi(file) : String
+    +getRiwayatProgres()
+  }
+
+  class NotaPembayaran {
+    -id_nota : String
+    -id_work_order : String
+    -id_user_admin : String
+    -tanggal_nota : Date
+    -rincian_biaya : Text
+    -total_biaya : Decimal
+    -status_pembayaran : String
+    -bukti_pembayaran : String
+    +kalkulasiTotal() : Decimal
+    +generateNotaPDF() : File
+    +simpanBuktiPembayaran(filePath)
+    +validasiPembayaran(status)
+    +cetakNota() : Void
+  }
+
+  BaseModel <|-- User
+  BaseModel <|-- Pelanggan
+  BaseModel <|-- WorkOrder
+  User -[hidden]down- Barang
+  Pelanggan -[hidden]down- ProgresPengerjaan
+  WorkOrder -[hidden]down- NotaPembayaran
+  BaseModel <|-- Barang
+  BaseModel <|-- ProgresPengerjaan
+  BaseModel <|-- NotaPembayaran
+
+  User "1" --> "0..*" WorkOrder : input
+  Pelanggan "1" --> "1..*" WorkOrder : pesan
+  WorkOrder "1" *-- "1..*" Barang : item
+  WorkOrder "1" *-- "1..*" ProgresPengerjaan : tahapan
+  User "1" --> "0..*" ProgresPengerjaan : update
+  WorkOrder "1" -- "0..1" NotaPembayaran : nota
+  User "1" --> "0..*" NotaPembayaran : terbit/validasi
+}
+
+' Paksa 3 layer bertumpuk vertikal (rasio A4 Portrait)
+TrackingController -[hidden]down- QRCodeGenerator
+NotaController -[hidden]down- PDFGenerator
+QRCodeGenerator -[hidden]down- BaseModel
+SendGatewayService -[hidden]down- BaseModel
+PDFGenerator -[hidden]down- BaseModel
+
+' Dependensi Controller -> Service
+WorkOrderController ..> QRCodeGenerator
+WorkOrderController ..> SendGatewayService
+NotaController ..> PDFGenerator
+
+' Dependensi Controller -> Model
+AuthController ..> User
+WorkOrderController ..> WorkOrder
+WorkOrderController ..> Barang
+WorkOrderController ..> Pelanggan
+ProgresController ..> ProgresPengerjaan
+ProgresController ..> WorkOrder : end progress
+TrackingController ..> ProgresPengerjaan
+TrackingController ..> WorkOrder
+TrackingController ..> NotaPembayaran
+NotaController ..> NotaPembayaran
+@enduml
+```
+
+### 🌟 Opsi B: Mermaid
 
 ```mermaid
 classDiagram
@@ -920,36 +1149,37 @@ if () then ([Data Belum Tersedia])
   :Tampilkan pesan informasi\ndata progres belum tersedia;
   stop
 else ([Data Tersedia])
-  :Tampilkan halaman pelacakan pesanan;
-  |Pelanggan|
-  :Pilih informasi atau aksi pada halaman pelacakan;
-  if () then ([Lihat Riwayat Progres])
-    |Sistem|
-    :Tampilkan riwayat status progres &\nfoto dokumentasi pengerjaan;
-    |Pelanggan|
-    :Pantau status pengerjaan terkini;
-    stop
-  elseif () then ([Lihat Rincian Nota])
-    |Sistem|
-    :Tampilkan rincian biaya & dokumen\nnota pembayaran (jika tersedia);
-    |Pelanggan|
-    :Periksa rincian biaya &\nstatus pembayaran nota;
-    stop
-  else ([Unggah Bukti Pembayaran])
-    |Pelanggan|
-    repeat
-      :Pilih berkas bukti pembayaran\n(atau unggah ulang jika status "Ditolak");
-      :Klik tombol "Unggah Bukti Pembayaran";
-      |Sistem|
-      :Validasi format & ukuran berkas\nbukti pembayaran;
-      backward :Tampilkan pesan kesalahan unggahan\n& minta unggah ulang file valid;
-    repeat while () is ([Tidak Valid]) not ([Valid])
-    :Simpan berkas bukti pembayaran ke server storage;
-    :Ubah status_pembayaran nota menjadi "Menunggu Validasi";
-    :Tampilkan notifikasi bukti pembayaran berhasil diunggah;
-    stop
-  endif
 endif
+
+|Sistem|
+:Tampilkan halaman pelacakan pesanan\n(riwayat progres, foto dokumentasi,\n& rincian nota jika tersedia);
+
+|Pelanggan|
+:Pantau riwayat status progres &\nfoto dokumentasi pengerjaan;
+
+if () then ([Lihat Rincian Nota])
+  :Periksa rincian biaya, dokumen nota,\n& status pembayaran;
+else ([Tidak])
+endif
+
+if () then ([Tidak Unggah Bukti])
+  stop
+else ([Unggah Bukti Pembayaran])
+endif
+
+|Pelanggan|
+repeat
+  :Pilih berkas bukti pembayaran\n(atau unggah ulang jika status "Ditolak");
+  :Klik tombol "Unggah Bukti Pembayaran";
+  |Sistem|
+  :Validasi format & ukuran berkas\nbukti pembayaran;
+  backward :Tampilkan pesan kesalahan unggahan\n& minta unggah ulang file valid;
+repeat while () is ([Tidak Valid]) not ([Valid])
+
+:Simpan berkas bukti pembayaran ke server storage;
+:Ubah status_pembayaran nota menjadi "Menunggu Validasi";
+:Tampilkan notifikasi bukti pembayaran berhasil diunggah;
+stop
 @enduml
 ```
 
@@ -1006,14 +1236,12 @@ start
 :Deteksi Work Order berhasil disimpan &\nambil id_work_order;
 :Generate gambar QR Code unik &\ntoken pelacakan (qr_token);
 :Simpan berkas gambar QR ke server storage &\ntautkan qr_code_path serta qr_token di database;
-:Periksa ketersediaan & format nomor telepon pelanggan;
+:Periksa ketersediaan & format\nnomor telepon pelanggan;
 
 if () then ([Nomor Kosong / Tidak Valid])
+  |Sistem|
   :Batalkan pengiriman tautan otomatis\n(WO & QR Code tetap tersimpan);
   :Tampilkan peringatan nomor tidak valid &\nsediakan opsi unduh QR / salin tautan manual;
-  |Admin / Marketing|
-  :Unduh gambar QR Code atau\nsalin tautan pelacakan manual;
-  stop
 else ([Nomor Valid])
   |Sistem|
   :Kirim request tautan pelacakan pesanan\nke Send Gateway API;
@@ -1021,18 +1249,18 @@ else ([Nomor Valid])
   :Proses pengiriman pesan tautan tracking\nke nomor pelanggan;
   |Sistem|
   if () then ([Koneksi Gagal / Timeout])
-    :Jalankan exception handling & catat error log\n(jangan batalkan simpan WO & QR Code);
+    |Sistem|
+    :Jalankan exception handling & catat error log\n(WO & QR Code tetap tersimpan);
     :Tampilkan notifikasi pengiriman gagal &\narahkan unduh QR / salin tautan manual;
-    |Admin / Marketing|
-    :Unduh gambar QR Code atau\nsalin tautan pelacakan manual;
-    stop
   else ([Berhasil Terkirim])
+    |Sistem|
     :Tampilkan notifikasi QR Code siap &\ntautan pelacakan berhasil terkirim;
-    |Admin / Marketing|
-    :Lihat, unduh, atau cetak QR Code;
-    stop
   endif
 endif
+
+|Admin / Marketing|
+:Lihat, unduh QR Code, atau\nsalin tautan pelacakan;
+stop
 @enduml
 ```
 
@@ -1068,31 +1296,30 @@ if () then ([Buat Nota Baru])
     :Simpan data nota ke database\ndengan status awal "Belum Bayar";
     :Hasilkan dokumen nota resmi format PDF / cetak;
     :Tampilkan pratinjau dokumen nota;
-    |Admin|
-    :Konfirmasi, unduh, atau cetak nota pembayaran;
-    stop
   endif
+  |Admin|
+  :Konfirmasi, unduh, atau cetak nota pembayaran;
+  stop
 else ([Validasi Bukti Pembayaran])
-  |Admin|
-  :Pilih data nota berstatus "Menunggu Validasi";
-  |Sistem|
-  :Tampilkan detail nota beserta\nberkas/foto bukti transfer pelanggan;
-  |Admin|
-  :Periksa kesesuaian nominal &\nkeabsahan bukti pembayaran;
-  if () then ([Valid: DP / Lunas])
-    :Pilih keputusan validasi ("DP" atau "Lunas");
-    |Sistem|
-    :Perbarui status_pembayaran nota\nmenjadi "DP" atau "Lunas";
-    :Tampilkan notifikasi status validasi\npembayaran berhasil diperbarui;
-    stop
-  else ([Tidak Valid: Ditolak])
-    :Pilih keputusan validasi "Ditolak";
-    |Sistem|
-    :Perbarui status_pembayaran nota menjadi "Ditolak"\n(pelanggan dapat mengunggah ulang bukti);
-    :Tampilkan notifikasi bukti pembayaran ditolak;
-    stop
-  endif
 endif
+
+|Admin|
+:Pilih data nota berstatus "Menunggu Validasi";
+|Sistem|
+:Tampilkan detail nota beserta\nberkas/foto bukti transfer pelanggan;
+|Admin|
+:Periksa kesesuaian nominal &\nkeabsahan bukti pembayaran;
+:Kirim keputusan validasi\n("DP", "Lunas", atau "Ditolak");
+
+|Sistem|
+if () then ([Valid: DP / Lunas])
+  :Perbarui status_pembayaran nota\nmenjadi "DP" atau "Lunas";
+  :Tampilkan notifikasi status validasi\npembayaran berhasil diperbarui;
+else ([Tidak Valid: Ditolak])
+  :Perbarui status_pembayaran nota menjadi "Ditolak"\n(pelanggan dapat mengunggah ulang bukti);
+  :Tampilkan notifikasi bukti pembayaran ditolak;
+endif
+stop
 @enduml
 ```
 

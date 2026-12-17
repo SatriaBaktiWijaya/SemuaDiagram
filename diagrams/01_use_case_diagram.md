@@ -22,49 +22,33 @@ left to right direction
 skinparam shadowing false
 skinparam actorStyle awesome
 skinparam packageStyle rectangle
-skinparam nodesep 25
-skinparam ranksep 70
+skinparam nodesep 28
+skinparam ranksep 75
 skinparam usecase {
   BackgroundColor White
   BorderColor #2C3E50
   ArrowColor #2C3E50
 }
 
-' Aktor sisi kiri (terurut atas ke bawah agar 0 persilangan)
 actor "Marketing\n(3 Pengguna)" as Marketing
 actor "Produksi\n(45 Pengguna)" as Produksi
 actor "Pelanggan / Customer\n(Publik)" as Customer
-
-' Aktor sisi kanan (Admin sendiri agar 0 persilangan)
 actor "Admin\n(10 Pengguna)" as Admin
 
 rectangle "Sistem Informasi Work Order & Tracking Progress\nPT Alexander Cipta Karya" {
-  usecase "UC-06: Mengenerate QR Code" as UC6
   usecase "UC-02: Melakukan CRUD Work Order" as UC2
   usecase "UC-05: Mencari Work Order" as UC5
   usecase "UC-01: Melakukan Login" as UC1
   usecase "UC-03: Mengelola Progress" as UC3
   usecase "UC-07: Membuat Nota" as UC7
   usecase "UC-04: Melihat Progress" as UC4
+  usecase "UC-06: Mengenerate QR Code" as UC6
 
-  ' Kunci urutan vertikal 1 kolom agar tidak ada garis menembus oval
-  UC6 -[hidden]down- UC2
-  UC2 -[hidden]down- UC5
-  UC5 -[hidden]down- UC1
-  UC1 -[hidden]down- UC3
-  UC3 -[hidden]down- UC7
-  UC7 -[hidden]down- UC4
-
-  ' Relasi internal antar use case (bersebelahan langsung, 0 silang)
-  UC2 .up.> UC6 : <<include>>
-  UC5 .up.> UC2 : <<extend>>
+  ' <<include>> horizontal ke kanan, <<extend>> vertikal ke atas (terpisah penuh, 0 tabrakan)
+  UC2 ..> UC6 : <<include>>
+  UC5 .> UC2 : <<extend>>
 }
 
-' Kunci urutan vertikal aktor sisi kiri
-Marketing -[hidden]down- Produksi
-Produksi -[hidden]down- Customer
-
-' Relasi aktor sisi kiri (-->)
 Marketing --> UC2
 Marketing --> UC5
 Marketing --> UC1
@@ -74,12 +58,12 @@ Produksi --> UC3
 
 Customer --> UC4
 
-' Relasi aktor sisi kanan (<-- agar Admin otomatis di kanan, panah tetap dari Admin ke UC)
-UC2 <-- Admin
-UC5 <-- Admin
-UC1 <-- Admin
-UC3 <-- Admin
-UC7 <-- Admin
+' 3 strip (<---) menempatkan Admin tepat di luar kotak sistem di sisi kanan
+UC2 <--- Admin
+UC5 <--- Admin
+UC1 <--- Admin
+UC3 <--- Admin
+UC7 <--- Admin
 @enduml
 ```
 
