@@ -22,44 +22,64 @@ left to right direction
 skinparam shadowing false
 skinparam actorStyle awesome
 skinparam packageStyle rectangle
+skinparam nodesep 25
+skinparam ranksep 70
 skinparam usecase {
   BackgroundColor White
   BorderColor #2C3E50
   ArrowColor #2C3E50
 }
 
-actor "Admin\n(10 Pengguna)" as Admin
+' Aktor sisi kiri (terurut atas ke bawah agar 0 persilangan)
 actor "Marketing\n(3 Pengguna)" as Marketing
 actor "Produksi\n(45 Pengguna)" as Produksi
 actor "Pelanggan / Customer\n(Publik)" as Customer
 
+' Aktor sisi kanan (Admin sendiri agar 0 persilangan)
+actor "Admin\n(10 Pengguna)" as Admin
+
 rectangle "Sistem Informasi Work Order & Tracking Progress\nPT Alexander Cipta Karya" {
-  usecase "UC-01: Melakukan Login" as UC1
-  usecase "UC-02: Melakukan CRUD Work Order" as UC2
-  usecase "UC-03: Mengelola Progress" as UC3
-  usecase "UC-04: Melihat Progress" as UC4
-  usecase "UC-05: Mencari Work Order" as UC5
   usecase "UC-06: Mengenerate QR Code" as UC6
+  usecase "UC-02: Melakukan CRUD Work Order" as UC2
+  usecase "UC-05: Mencari Work Order" as UC5
+  usecase "UC-01: Melakukan Login" as UC1
+  usecase "UC-03: Mengelola Progress" as UC3
   usecase "UC-07: Membuat Nota" as UC7
+  usecase "UC-04: Melihat Progress" as UC4
+
+  ' Kunci urutan vertikal 1 kolom agar tidak ada garis menembus oval
+  UC6 -[hidden]down- UC2
+  UC2 -[hidden]down- UC5
+  UC5 -[hidden]down- UC1
+  UC1 -[hidden]down- UC3
+  UC3 -[hidden]down- UC7
+  UC7 -[hidden]down- UC4
+
+  ' Relasi internal antar use case (bersebelahan langsung, 0 silang)
+  UC2 .up.> UC6 : <<include>>
+  UC5 .up.> UC2 : <<extend>>
 }
+
+' Kunci urutan vertikal aktor sisi kiri
+Marketing -[hidden]down- Produksi
+Produksi -[hidden]down- Customer
+
+' Relasi aktor sisi kiri (-->)
+Marketing --> UC2
+Marketing --> UC5
+Marketing --> UC1
 
 Produksi --> UC1
 Produksi --> UC3
 
-Admin --> UC1
-Admin --> UC2
-Admin --> UC3
-Admin --> UC5
-Admin --> UC7
-
-Marketing --> UC1
-Marketing --> UC2
-Marketing --> UC5
-
 Customer --> UC4
 
-UC2 ..> UC6 : <<include>>
-UC5 ..> UC2 : <<extend>>
+' Relasi aktor sisi kanan (<-- agar Admin otomatis di kanan, panah tetap dari Admin ke UC)
+UC2 <-- Admin
+UC5 <-- Admin
+UC1 <-- Admin
+UC3 <-- Admin
+UC7 <-- Admin
 @enduml
 ```
 
@@ -115,45 +135,48 @@ usecase-beta
 
 ```mermaid
 flowchart LR
-    %% Definisi Aktor
+    %% Definisi Aktor Sisi Kiri (terurut atas ke bawah agar 0 persilangan)
     subgraph Kiri [" "]
         direction TB
+        Marketing["👤<br/><b>Marketing</b><br/>(3 Pengguna)"]
         Produksi["👤<br/><b>Produksi</b><br/>(45 Pengguna)"]
         Customer["👤<br/><b>Pelanggan / Customer</b><br/>(Publik / Tamu)"]
     end
 
+    %% Batasan Sistem (1 kolom terurut atas ke bawah)
+    subgraph Sistem ["Sistem Informasi Work Order & Tracking Progress PT Alexander Cipta Karya"]
+        direction TB
+        UC6(["UC-06: Mengenerate QR Code"])
+        UC2(["UC-02: Melakukan CRUD Work Order"])
+        UC5(["UC-05: Mencari Work Order"])
+        UC1(["UC-01: Melakukan Login"])
+        UC3(["UC-03: Mengelola Progress"])
+        UC7(["UC-07: Membuat Nota"])
+        UC4(["UC-04: Melihat Progress"])
+    end
+
+    %% Definisi Aktor Sisi Kanan (Admin sendiri agar 0 persilangan)
     subgraph Kanan [" "]
         direction TB
         Admin["👤<br/><b>Admin</b><br/>(10 Pengguna)"]
-        Marketing["👤<br/><b>Marketing</b><br/>(3 Pengguna)"]
     end
 
-    %% Batasan Sistem (System Boundary)
-    subgraph Sistem ["Sistem Informasi Work Order & Tracking Progress PT Alexander Cipta Karya"]
-        UC1(["UC-01: Melakukan Login"])
-        UC2(["UC-02: Melakukan CRUD Work Order"])
-        UC3(["UC-03: Mengelola Progress"])
-        UC4(["UC-04: Melihat Progress"])
-        UC5(["UC-05: Mencari Work Order"])
-        UC6(["UC-06: Mengenerate QR Code"])
-        UC7(["UC-07: Membuat Nota"])
-    end
+    %% Relasi Aktor Sisi Kiri ke Use Case
+    Marketing --- UC2
+    Marketing --- UC5
+    Marketing --- UC1
 
-    %% Relasi Aktor ke Use Case
     Produksi --- UC1
     Produksi --- UC3
 
-    Admin --- UC1
-    Admin --- UC2
-    Admin --- UC3
-    Admin --- UC5
-    Admin --- UC7
-
-    Marketing --- UC1
-    Marketing --- UC2
-    Marketing --- UC5
-
     Customer --- UC4
+
+    %% Relasi Use Case ke Aktor Sisi Kanan (Admin)
+    UC2 --- Admin
+    UC5 --- Admin
+    UC1 --- Admin
+    UC3 --- Admin
+    UC7 --- Admin
 
     %% Relasi Antar Use Case (Include & Extend)
     UC2 -.->|&lt;&lt;include&gt;&gt;| UC6
