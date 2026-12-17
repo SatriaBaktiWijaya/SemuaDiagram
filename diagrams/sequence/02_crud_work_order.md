@@ -15,9 +15,9 @@ control "WorkOrderController" as WOCtrl
 entity "WorkOrder" as WOModel
 entity "Barang" as BarangModel
 control "QRCodeGenerator" as QRService
-participant "Server File Storage" as Storage
+entity "Server File Storage" as Storage
 control "SendGatewayService" as Gateway
-database "Database (MySQL)" as DB
+entity "Database (MySQL)" as DB
 
 Staf -> WOUI : Buka menu Work Order
 WOUI -> WOCtrl : index()

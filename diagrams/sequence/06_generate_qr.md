@@ -14,8 +14,8 @@ boundary "WorkOrderPage" as WOUI
 control "WorkOrderController" as WOCtrl
 entity "WorkOrder" as WOModel
 control "QRCodeGenerator" as QRService
-participant "Server File Storage" as Storage
-database "Database (MySQL)" as DB
+entity "Server File Storage" as Storage
+entity "Database (MySQL)" as DB
 control "SendGatewayService" as Gateway
 
 Staf -> WOUI : Input data pesanan & submit form Work Order

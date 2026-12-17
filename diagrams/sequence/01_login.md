@@ -13,7 +13,7 @@ actor "Pengguna\n(Admin / Marketing / Produksi)" as Pengguna
 boundary "LoginPage" as LoginUI
 control "AuthController" as AuthCtrl
 entity "User" as UserModel
-database "Database (MySQL)" as DB
+entity "Database (MySQL)" as DB
 
 Pengguna -> LoginUI : Buka halaman login
 LoginUI --> Pengguna : Tampilkan form input kredensial

@@ -4,8 +4,7 @@ Dokumen ini memuat seluruh 7 *Sequence Diagram* Sistem Informasi PT Alexander Ci
 - **Actor**: Pengguna sistem (`Admin`, `Marketing`, `Bagian Produksi`, `Pelanggan`).
 - **Boundary** (`boundary`): Halaman antarmuka (View Laravel).
 - **Control** (`control`): Controller pengendali logika bisnis & Service eksternal (`QRCodeGenerator`, `SendGatewayService`, `PDFGenerator`).
-- **Entity** (`entity`): Model domain (`User`, `WorkOrder`, `Barang`, `ProgresPengerjaan`, `NotaPembayaran`).
-- **Storage & Database**: `Server File Storage` dan `Database (MySQL)`.
+- **Entity** (`entity`): Model domain (`User`, `WorkOrder`, `Barang`, `ProgresPengerjaan`, `NotaPembayaran`) serta komponen penyimpanan data (`Server File Storage`, `Database (MySQL)`).
 
 > **💡 Cara Import ke Draw.io (Ikon UML Asli):**
 > 1. Buka [draw.io](https://app.diagrams.net/).
@@ -26,7 +25,7 @@ actor "Pengguna\n(Admin / Marketing / Produksi)" as Pengguna
 boundary "LoginPage" as LoginUI
 control "AuthController" as AuthCtrl
 entity "User" as UserModel
-database "Database (MySQL)" as DB
+entity "Database (MySQL)" as DB
 
 Pengguna -> LoginUI : Buka halaman login
 LoginUI --> Pengguna : Tampilkan form input kredensial
@@ -64,9 +63,9 @@ control "WorkOrderController" as WOCtrl
 entity "WorkOrder" as WOModel
 entity "Barang" as BarangModel
 control "QRCodeGenerator" as QRService
-participant "Server File Storage" as Storage
+entity "Server File Storage" as Storage
 control "SendGatewayService" as Gateway
-database "Database (MySQL)" as DB
+entity "Database (MySQL)" as DB
 
 Staf -> WOUI : Buka menu Work Order
 WOUI -> WOCtrl : index()
@@ -158,10 +157,10 @@ actor "Bagian Produksi" as Prod
 actor "Admin" as Admin
 boundary "ProgresPage" as ProgUI
 control "ProgresController" as ProgCtrl
-participant "Server File Storage" as Storage
+entity "Server File Storage" as Storage
 entity "ProgresPengerjaan" as ProgModel
 entity "WorkOrder" as WOModel
-database "Database (MySQL)" as DB
+entity "Database (MySQL)" as DB
 
 Prod -> ProgUI : Pilih Work Order yang sedang dikerjakan
 ProgUI -> ProgCtrl : index(id_wo)
@@ -226,8 +225,8 @@ boundary "TrackingPublicPage" as TrackUI
 control "TrackingController" as TrackCtrl
 entity "ProgresPengerjaan" as ProgModel
 entity "NotaPembayaran" as NotaModel
-participant "Server File Storage" as Storage
-database "Database (MySQL)" as DB
+entity "Server File Storage" as Storage
+entity "Database (MySQL)" as DB
 
 Pelanggan -> TrackUI : Pindai QR Code / buka URL (/tracking?token=...)
 TrackUI -> TrackCtrl : showPublicProgress(qr_token)
@@ -294,7 +293,7 @@ actor "Admin / Marketing" as Staf
 boundary "WorkOrderPage" as WOUI
 control "WorkOrderController" as WOCtrl
 entity "WorkOrder" as WOModel
-database "Database (MySQL)" as DB
+entity "Database (MySQL)" as DB
 
 Staf -> WOUI : Masukkan kata kunci (ID WO / Nama Pelanggan) & tekan Cari
 WOUI -> WOCtrl : search(keyword)
@@ -328,8 +327,8 @@ boundary "WorkOrderPage" as WOUI
 control "WorkOrderController" as WOCtrl
 entity "WorkOrder" as WOModel
 control "QRCodeGenerator" as QRService
-participant "Server File Storage" as Storage
-database "Database (MySQL)" as DB
+entity "Server File Storage" as Storage
+entity "Database (MySQL)" as DB
 control "SendGatewayService" as Gateway
 
 Staf -> WOUI : Input data pesanan & submit form Work Order
@@ -385,7 +384,7 @@ boundary "NotaPage" as NotaUI
 control "NotaController" as NotaCtrl
 entity "NotaPembayaran" as NotaModel
 control "PDFGenerator" as PDFService
-database "Database (MySQL)" as DB
+entity "Database (MySQL)" as DB
 
 Admin -> NotaUI : Pilih Work Order yang telah selesai (end progress)
 NotaUI -> NotaCtrl : create(id_wo)

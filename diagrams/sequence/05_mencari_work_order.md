@@ -13,7 +13,7 @@ actor "Admin / Marketing" as Staf
 boundary "WorkOrderPage" as WOUI
 control "WorkOrderController" as WOCtrl
 entity "WorkOrder" as WOModel
-database "Database (MySQL)" as DB
+entity "Database (MySQL)" as DB
 
 Staf -> WOUI : Masukkan kata kunci (ID WO / Nama Pelanggan) & tekan Cari
 WOUI -> WOCtrl : search(keyword)

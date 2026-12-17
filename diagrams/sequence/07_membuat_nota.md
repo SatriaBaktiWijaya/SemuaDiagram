@@ -14,7 +14,7 @@ boundary "NotaPage" as NotaUI
 control "NotaController" as NotaCtrl
 entity "NotaPembayaran" as NotaModel
 control "PDFGenerator" as PDFService
-database "Database (MySQL)" as DB
+entity "Database (MySQL)" as DB
 
 Admin -> NotaUI : Pilih Work Order yang telah selesai (end progress)
 NotaUI -> NotaCtrl : create(id_wo)

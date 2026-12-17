@@ -14,8 +14,8 @@ boundary "TrackingPublicPage" as TrackUI
 control "TrackingController" as TrackCtrl
 entity "ProgresPengerjaan" as ProgModel
 entity "NotaPembayaran" as NotaModel
-participant "Server File Storage" as Storage
-database "Database (MySQL)" as DB
+entity "Server File Storage" as Storage
+entity "Database (MySQL)" as DB
 
 Pelanggan -> TrackUI : Pindai QR Code / buka URL (/tracking?token=...)
 TrackUI -> TrackCtrl : showPublicProgress(qr_token)

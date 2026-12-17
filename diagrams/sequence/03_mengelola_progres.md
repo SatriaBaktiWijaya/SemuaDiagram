@@ -13,10 +13,10 @@ actor "Bagian Produksi" as Prod
 actor "Admin" as Admin
 boundary "ProgresPage" as ProgUI
 control "ProgresController" as ProgCtrl
-participant "Server File Storage" as Storage
+entity "Server File Storage" as Storage
 entity "ProgresPengerjaan" as ProgModel
 entity "WorkOrder" as WOModel
-database "Database (MySQL)" as DB
+entity "Database (MySQL)" as DB
 
 Prod -> ProgUI : Pilih Work Order yang sedang dikerjakan
 ProgUI -> ProgCtrl : index(id_wo)
