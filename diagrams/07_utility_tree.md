@@ -1,6 +1,6 @@
-# 07. Utility Tree (Tabel 2.7) — Sistem Informasi PT Alexander Cipta Karya
+# 07. Utility Tree (Tabel 2.11) — Sistem Informasi PT Alexander Cipta Karya
 
-Diagram **Utility Tree** ini menggunakan **PlantUML (`@startmindmap`)** dengan tema **Light** dan kotak kanan yang **lebar horizontal** (`1793 × 757`), sehingga saat dimasukkan ke Draw.io hasilnya langsung melebar rapi ke samping, bukan memanjang ke bawah.
+Diagram **Utility Tree** ini menggunakan **PlantUML (`@startmindmap`)** dengan tema **Light** dan tata letak horizontal yang rapi (sesuai **Tabel 2.11 Utility Tree** pada Bab 2 dokumen SRS), sehingga saat dimasukkan ke Draw.io hasilnya melebar rapi ke samping tanpa teks terpotong.
 
 > **Cara Pakai di Draw.io:**
 > 1. Buka [draw.io](https://app.diagrams.net/).
@@ -25,16 +25,16 @@ mindmapDiagram {
 *[#EDE7F6] **Utility Tree**\nSistem Informasi Work Order\n& Tracking Progress
 **[#F1F5F9] **Security**
 ***[#E0F2FE] Authentication & Authorization
-****[#FEE2E2] **(H, H)**\nPengguna tidak terautentikasi atau staf di luar hak aksesnya mencoba mengakses fitur/URL terbatas saat operasional normal;\nsistem menolak 100% akses lintas role dan mewajibkan login untuk seluruh fitur internal.\n//Ref: FR-002, FR-006, NFR-003, QA-03, ASR-01//
+****[#FEE2E2] **(H, H)**\nPengguna tidak terautentikasi atau staf di luar hak aksesnya mencoba mengakses fitur/URL terbatas saat operasional normal;\nsistem menolak 100% akses lintas role, mewajibkan login untuk seluruh fitur internal,\ndan membatasi akses publik pelanggan via token QR (hanya baca progres/nota & unggah bukti pembayaran).\n//Ref: FR-002, FR-006, NFR-003, QA-03, ASR-01//
 **[#F1F5F9] **Reliability**
 ***[#E0F2FE] Failure-Free Operation & Data Integrity
-****[#FEE2E2] **(H, H)**\nAdmin, Marketing, atau Produksi menyimpan data Work Order, mengunggah foto progres, atau membuat nota saat operasional normal;\nsistem memvalidasi dan menyimpan transaksi dengan 0% data loss dan kegagalan simpan <= 0,1%.\n//Ref: FR-003, FR-004, FR-009, NFR-004, QA-04, ASR-02//
+****[#FEE2E2] **(H, H)**\nAdmin, Marketing, Produksi, atau Pelanggan menyimpan data Work Order, mengunggah foto progres,\nmembuat nota, atau mengunggah/memvalidasi bukti pembayaran saat operasional normal;\nsistem memvalidasi dan menyimpan transaksi dengan 0% data loss dan kegagalan simpan <= 0,1%.\n//Ref: FR-003, FR-004, FR-009, NFR-004, QA-04, ASR-02//
 **[#F1F5F9] **Performance**
 ***[#E0F2FE] Response Time & Concurrency
-****[#FEF3C7] **(H, M)**\nHingga 60 pengguna bersamaan (staf internal dan pelanggan) mengakses halaman, mencari WO, atau memindai QR Code pada beban puncak;\nsistem menampilkan data dalam waktu <= 2 detik.\n//Ref: FR-006, FR-007, NFR-002, QA-02, ASR-03//
+****[#FEF3C7] **(H, M)**\nHingga 60 pengguna bersamaan (staf internal dan pelanggan) mengakses halaman, mencari WO,\natau memindai QR Code pada beban puncak;\nsistem menampilkan data dalam waktu <= 2 detik.\n//Ref: FR-006, FR-007, NFR-002, QA-02, ASR-03//
 **[#F1F5F9] **Availability**
 ***[#E0F2FE] Uptime & Failure Recovery
-****[#FEF3C7] **(H, M)**\nLayanan web (Nginx/Laravel) atau basis data MySQL mengalami kegagalan mendadak pada jam operasional;\nsistem mencatat log error dan layanan pulih dengan MTTR <= 30 menit serta uptime >= 99%.\n//Ref: NFR-005, QA-05, ASR-04, Subbab 4.4//
+****[#FEF3C7] **(H, M)**\nLayanan web (Nginx/Laravel) atau basis data MySQL mengalami kegagalan mendadak pada jam operasional;\nsistem mencatat log error dan layanan pulih dengan MTTR <= 30 menit serta uptime >= 99%.\n//Ref: NFR-005, QA-05, ASR-04, Subbab 5.4//
 **[#F1F5F9] **Maintainability (Modifiability)**
 ***[#E0F2FE] Modifiability & Extensibility
 ****[#FEF3C7] **(M, H)**\nPerusahaan meminta perubahan minor pada field Work Order atau format nota saat pengembangan/pemeliharaan;\npengembang mengubah modul terlokalisasi dan mengujinya dalam <= 2 person-days tanpa merusak modul lain.\n//Ref: NFR-007, QA-07, ASR-05//

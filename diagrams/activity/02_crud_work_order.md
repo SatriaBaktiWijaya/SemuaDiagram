@@ -1,9 +1,14 @@
-# Activity Diagram: Melakukan CRUD Work Order (SRS 3.3.2)
+# Activity Diagram: Melakukan CRUD Work Order (SRS 4.3.2)
 
-Karena PlantUML *swimlane* akan menumpuk kotak di kolom `Sistem` jika 4 cabang paralel (`Tambah`, `Ubah`, `Hapus`, `Lihat`) digabung dalam satu diagram, maka **AD-02** dipecah menjadi **4 diagram skenario terpisah** (Create, Update, Delete, Read) agar seluruh kotak dan panah di Draw.io tampil **100% rapi tanpa ada yang bertumpuk**.
+**AD-02** dipecah menjadi **4 diagram skenario terpisah** sesuai urutan langkah **4a–4d pada Tabel 4.4** (`Create` → `Update` → `Delete` → `Read` / `A → B → C → D`) agar tata letak *swimlane* di Draw.io tampil 100% rapi dan tidak terjadi duplikasi gambar atau urutan kode yang melompat.
 
-> **Cara Pakai di Draw.io:**
-> Klik **Arrange** > **Insert** > **Advanced** > **PlantUML**, lalu salin masing-masing blok `@startuml ... @enduml` di bawah ini.
+> **Catatan Urutan di Dokumen Word:**
+> - **Gambar 4.3**: `AD-02A` — Tambah Work Order (Create) → file terpisah: [`02a_crud_wo_create.md`](./02a_crud_wo_create.md)
+> - **Gambar 4.4**: `AD-02B` — Ubah Work Order (Update) → file terpisah: [`02b_crud_wo_update.md`](./02b_crud_wo_update.md)
+> - **Gambar 4.5**: `AD-02C` — Hapus Work Order (Delete) → file terpisah: [`02c_crud_wo_delete.md`](./02c_crud_wo_delete.md)
+> - **Gambar 4.6**: `AD-02D` — Lihat Detail Work Order (Read) → file terpisah: [`02d_crud_wo_read.md`](./02d_crud_wo_read.md)
+>
+> **Cara Pakai di Draw.io:** Klik **Arrange** > **Insert** > **Advanced** > **PlantUML...**, lalu salin **satu per satu** blok `@startuml ... @enduml` di bawah ini (jangan gabungkan dua blok sekaligus).
 
 ---
 
@@ -42,8 +47,8 @@ repeat
   backward :Tampilkan pesan kesalahan input;
 repeat while () is ([Tidak Valid]) not ([Valid])
 
-:Simpan data Work Order baru ke database;
-:Auto generate QR Code tracking (1x di awal);
+:Simpan data Work Order & barang ke database;
+:Auto generate QR Code tracking (1x di awal)\n& kirim tautan via Send Gateway API (lihat AD-06);
 :Perbarui daftar Work Order;
 :Tampilkan notifikasi berhasil;
 stop

@@ -1,8 +1,8 @@
 # 02. Class Diagram — Sistem Informasi PT Alexander Cipta Karya
 
-Diagram Kelas (*Class Diagram*) ini memodelkan struktur berorientasi objek sistem berbasis arsitektur **MVC (Model-View-Controller)** pada kerangka kerja **Laravel (PHP)** sesuai dengan Bab 4.1 (Kebutuhan Data) dan Bab 4.4 (Kebutuhan Perangkat Lunak) pada dokumen SRS.
+Diagram Kelas (*Class Diagram*) ini memodelkan struktur berorientasi objek sistem berbasis arsitektur **MVC (Model-View-Controller)** pada kerangka kerja **Laravel (PHP)** sesuai **Bab 3.1 (Taktik M1 & P1)**, **Tabel 3.5 (Prinsip SOLID / DIP)**, **Bab 4.4**, **Bab 5.1 (Kebutuhan Data — 44 Atribut)**, dan **Bab 5.4 (Kebutuhan Perangkat Lunak)** dokumen SRS terbaru.
 
-Hierarki pewarisan (*inheritance / generalization*) dirancang secara teratur **dari atas ke bawah (*Top to Bottom*)**, di mana setiap Model mewarisi `BaseModel` dan setiap Controller mewarisi `BaseController`. Seluruh Controller kini dilengkapi atribut variabel yang merepresentasikan dependensi model, *services*, *guards*, dan *configuration state*.
+Hierarki pewarisan (*inheritance / generalization*) dirancang secara teratur **dari atas ke bawah (*Top to Bottom*)**, di mana setiap Model mewarisi `BaseModel` dan setiap Controller mewarisi `BaseController`, serta dilengkapi lapisan **Service** (`SendGatewayService`, `QRCodeGenerator`, `PDFGenerator`) sesuai prinsip *Dependency Inversion Principle (DIP)*.
 
 ---
 
@@ -57,7 +57,7 @@ classDiagram
         -String id_pelanggan
         -String nama_pelanggan
         -String nomor_telepon
-        -String alamat
+        -Text alamat_pelanggan
         +tambahPelanggan() Boolean
         +updateProfil() Boolean
         +getRiwayatPesanan() List~WorkOrder~
@@ -69,8 +69,8 @@ classDiagram
         -String id_pelanggan
         -String id_user
         -String status_wo
-        -Decimal total_biaya
-        -String qr_code_tracking
+        -Decimal total_estimasi_biaya
+        -String qr_code_path
         -String qr_token
         +createWO() Boolean
         +updateWO() Boolean
@@ -83,7 +83,7 @@ classDiagram
         -String id_barang
         -String id_work_order
         -String nama_barang
-        -String spesifikasi_barang
+        -Text spesifikasi_barang
         -Integer jumlah
         -String satuan
         +simpanBarang() Boolean
@@ -98,7 +98,7 @@ classDiagram
         -DateTime tanggal_update
         -String status_progres
         -String dokumentasi_progres
-        -String catatan_pengerjaan
+        -Text catatan_pengerjaan
         +tambahProgres() Boolean
         +updateStatus() Boolean
         +uploadDokumentasi(file) String
@@ -108,15 +108,16 @@ classDiagram
     class NotaPembayaran {
         -String id_nota
         -String id_work_order
-        -String id_admin
+        -String id_user_admin
         -Date tanggal_nota
-        -Decimal rincian_biaya
+        -Text rincian_biaya
         -Decimal total_biaya
         -String status_pembayaran
         -String bukti_pembayaran
         +kalkulasiTotal() Decimal
         +generateNotaPDF() File
-        +konfirmasiPembayaran() Boolean
+        +simpanBuktiPembayaran(filePath) Boolean
+        +validasiPembayaran(status) Boolean
         +cetakNota() Void
     }
 
@@ -138,6 +139,7 @@ classDiagram
         -Barang barangModel
         -Pelanggan pelangganModel
         -QRCodeGenerator qrService
+        -SendGatewayService sendGatewayService
         -FileStorage fileStorage
         +index() View
         +create() View
@@ -163,9 +165,12 @@ classDiagram
     class TrackingController {
         -ProgresPengerjaan progresModel
         -WorkOrder workOrderModel
+        -NotaPembayaran notaModel
+        -FileStorage fileStorage
         -String publicQrToken
         +trackByQR(String qr_token) View
-        +showPublicProgress(String id_wo) View
+        +showPublicProgress(String qr_token) View
+        +uploadBuktiPembayaran(qr_token, file) Response
     }
 
     class NotaController {
@@ -175,12 +180,32 @@ classDiagram
         -Decimal defaultPpnRate
         +create(id_wo) View
         +store(Request request) Response
+        +validasiPembayaran(id_nota, status) Response
         +exportPDF(id_nota) File
         +preview(id_nota) View
     }
 
     %% ==========================================
-    %% 4. PEWARISAN (INHERITANCE EXTENDS DARI ATAS KE BAWAH)
+    %% 4. LAPISAN SERVICE / LAYANAN EKSTERNAL (DIP)
+    %% ==========================================
+    class SendGatewayService {
+        -String apiEndpoint
+        -String apiKey
+        +sendTrackingLink(no_telp, url_tracking) Boolean
+    }
+
+    class QRCodeGenerator {
+        -String storagePath
+        +generateQRCode(id_wo) String
+    }
+
+    class PDFGenerator {
+        -String templatePath
+        +generateNotaPDF(nota) File
+    }
+
+    %% ==========================================
+    %% 5. PEWARISAN (INHERITANCE EXTENDS DARI ATAS KE BAWAH)
     %% ==========================================
     BaseModel <|-- User
     BaseModel <|-- Pelanggan
@@ -196,7 +221,7 @@ classDiagram
     BaseController <|-- NotaController
 
     %% ==========================================
-    %% 5. RELASI ASOSIASI ANTAR MODEL DOMAIN
+    %% 6. RELASI ASOSIASI ANTAR MODEL DOMAIN
     %% ==========================================
     User "1" --> "0..*" WorkOrder : "membuat/menginput"
     Pelanggan "1" --> "1..*" WorkOrder : "memesan"
@@ -204,17 +229,24 @@ classDiagram
     WorkOrder "1" *-- "1..*" ProgresPengerjaan : "memiliki tahapan (Komposisi)"
     User "1" --> "0..*" ProgresPengerjaan : "memperbarui (Produksi)"
     WorkOrder "1" -- "0..1" NotaPembayaran : "menghasilkan"
-    User "1" --> "0..*" NotaPembayaran : "menerbitkan (Admin)"
+    User "1" --> "0..*" NotaPembayaran : "menerbitkan/validasi (Admin)"
 
     %% ==========================================
-    %% 6. RELASI DEPENDENCY CONTROLLER KE MODEL
+    %% 7. RELASI DEPENDENCY CONTROLLER KE MODEL & SERVICE
     %% ==========================================
     AuthController ..> User : "mengautentikasi"
     WorkOrderController ..> WorkOrder : "mengelola"
     WorkOrderController ..> Barang : "mengelola"
-    ProgresController ..> ProgresPengerjaan : "mengelola"
-    TrackingController ..> ProgresPengerjaan : "menampilkan"
-    NotaController ..> NotaPembayaran : "memproses"
+    WorkOrderController ..> Pelanggan : "menghubungkan"
+    WorkOrderController ..> QRCodeGenerator : "generate QR"
+    WorkOrderController ..> SendGatewayService : "kirim tautan"
+    ProgresController ..> ProgresPengerjaan : "mengelola progres"
+    ProgresController ..> WorkOrder : "end progress (Admin)"
+    TrackingController ..> ProgresPengerjaan : "menampilkan progres"
+    TrackingController ..> WorkOrder : "validasi token"
+    TrackingController ..> NotaPembayaran : "tampil nota & simpan bukti"
+    NotaController ..> NotaPembayaran : "memproses & validasi"
+    NotaController ..> PDFGenerator : "generate PDF"
 ```
 
 ---
@@ -222,40 +254,21 @@ classDiagram
 ## 2. Deskripsi Elemen dan Struktur Kelas
 
 ### A. Lapisan Induk (*Base Classes*)
-1. **`BaseModel`**: Kelas abstrak induk untuk semua entitas data domain yang menyediakan atribut audit bawaan (`created_at`, `updated_at`, `primaryKey`) serta fungsi dasar persistensi data (`save`, `delete`, `find`).
-2. **`BaseController`**: Kelas abstrak induk bagi seluruh *Controller* aplikasi yang mewadahi variabel sesi pengguna (`session`), penanganan permintaan (`currentRequest`), validasi data formulir (`validator`), dan metode pengembalian respons standar (`sendResponse`, `middleware`).
+1. **`BaseModel`**: Kelas induk untuk semua entitas data domain yang menyediakan atribut audit bawaan (`created_at`, `updated_at`, `primaryKey`) serta fungsi dasar persistensi data (`save`, `delete`, `find`).
+2. **`BaseController`**: Kelas induk bagi seluruh *Controller* aplikasi yang mewadahi variabel sesi pengguna (`session`), penanganan permintaan (`currentRequest`), validasi data formulir (`validator`), dan metode pengembalian respons standar (`sendResponse`, `middleware`).
 
-### B. Lapisan Model (Data Domain)
-1. **`User`**: Menyimpan akun pengguna bengkel dengan peran (*role*: Admin, Marketing, Produksi) serta enkripsi kata sandi.
-2. **`Pelanggan`**: Menyimpan identitas pemesan (nama, kontak telepon/gateway, alamat).
-3. **`WorkOrder`**: Entitas sentral transaksi bengkel yang menampung status pengerjaan, estimasi biaya, serta string token dan berkas matriks QR Code pelacakan yang digenerate 1 kali di awal.
-4. **`Barang`**: Menyimpan spesifikasi teknis benda kerja bubut (*komposisi erat dengan WorkOrder*).
-5. **`ProgresPengerjaan`**: Mencatat setiap riwayat tahapan pengerjaan riil dari operator lapangan beserta tautan foto dokumentasi.
-6. **`NotaPembayaran`**: Menampung kalkulasi biaya pengerjaan, rincian biaya bahan, dan status pelunasan faktur.
+### B. Lapisan Model (Data Domain — Sinkron Tabel 5.1)
+1. **`User`**: Menyimpan akun pengguna internal (`Admin`, `Marketing`, `Produksi`) beserta autentikasi kata sandi terenkripsi.
+2. **`Pelanggan`**: Menyimpan identitas pemesan (`nama_pelanggan`, `nomor_telepon`, `alamat_pelanggan`).
+3. **`WorkOrder`**: Entitas sentral pesanan kerja yang menyimpan `status_wo`, `total_estimasi_biaya`, lokasi berkas gambar QR (`qr_code_path`), dan token unik pelacakan publik (`qr_token`).
+4. **`Barang`**: Menyimpan daftar item barang pesanan beserta catatan/keterangan umum item barang (`spesifikasi_barang`), `jumlah`, dan `satuan` (*komposisi erat dengan WorkOrder*).
+5. **`ProgresPengerjaan`**: Mencatat riwayat tahapan pengerjaan (`Antrean`, `Proses`, `Selesai`) oleh operator Produksi beserta path foto dokumentasi dan catatan pengerjaan.
+6. **`NotaPembayaran`**: Menampung referensi Admin penerbit (`id_user_admin`), daftar rincian item biaya (`rincian_biaya: Text`), `total_biaya`, `status_pembayaran` (`Belum Bayar`, `Menunggu Validasi`, `DP`, `Lunas`, `Ditolak`), `bukti_pembayaran`, serta metode `simpanBuktiPembayaran(filePath)` dan `validasiPembayaran(status)`.
 
-### C. Lapisan Controller & Variabel Dependensi
-- **`AuthController`**:
-  - `userModel`: Objek entitas User untuk proses query data akun.
-  - `guard`: Konfigurasi *session guard* autentikasi.
-  - `maxLoginAttempts`: Batas maksimal percobaan login untuk keamanan brute-force.
-  - `redirectPath`: URL dashboard tujuan pasca-autentikasi sukses.
-- **`WorkOrderController`**:
-  - `workOrderModel`: Instance model WorkOrder untuk manipulasi data pesanan.
-  - `barangModel`: Instance model Barang untuk penyimpanan detail benda kerja.
-  - `pelangganModel`: Instance model Pelanggan untuk menghubungkan pemesan.
-  - `qrService`: Service *dependency injection* untuk mengenerate gambar QR Code pelacakan di awal pembuatan WO.
-  - `fileStorage`: Service penyimpanan file server.
-- **`ProgresController`**:
-  - `progresModel`: Model riwayat tahapan kerja teknisi bengkel.
-  - `workOrderModel`: Model status induk pesanan kerja.
-  - `fileStorage`: Handler penyimpanan berkas foto pengerjaan.
-  - `allowedFileTypes`: Validasi ekstensi berkas gambar yang diizinkan (JPG/PNG).
-- **`TrackingController`**:
-  - `progresModel`: Model progres untuk pengambilan riwayat pelacakan publik.
-  - `workOrderModel`: Model WO untuk verifikasi kesesuaian token.
-  - `publicQrToken`: Variabel penampung token publik dari hasil pemindaian kamera.
-- **`NotaController`**:
-  - `notaModel`: Model transaksi faktur nota pembayaran.
-  - `workOrderModel`: Model WO terkait biaya pengerjaan.
-  - `pdfService`: Generator dokumen cetak PDF (*DomPDF*).
-  - `defaultPpnRate`: Variabel kalkulasi tarif pajak atau biaya operasional tambahan.
+### C. Lapisan Controller & Service (Prinsip SOLID / DIP)
+- **`AuthController`**: Mengelola autentikasi login dan sesi berbasis role (`authenticate`, `logout`).
+- **`WorkOrderController`**: Mengelola CRUD Work Order, pencarian, pembangkitan QR Code melalui `QRCodeGenerator`, dan pengiriman tautan pelacakan melalui `SendGatewayService`.
+- **`ProgresController`**: Menangani pembaruan progres & unggah foto oleh Produksi (`updateProgress`, `uploadMedia`) serta pengesahan penyelesaian akhir (*end progress*) oleh Admin (`completeProgress`) yang memperbarui `WorkOrder.status_wo` menjadi `"Selesai"`.
+- **`TrackingController`**: Menangani akses publik pelanggan berbasis `qr_token` tanpa login untuk melihat progres (`showPublicProgress(qr_token)`), melihat rincian nota (`notaModel`), serta mengunggah bukti pembayaran (`uploadBuktiPembayaran(qr_token, file)`).
+- **`NotaController`**: Menangani pembuatan nota PDF melalui `PDFGenerator` dan validasi bukti pembayaran pelanggan oleh Admin (`validasiPembayaran(id_nota, status)`).
+- **`SendGatewayService`**, **`QRCodeGenerator`**, dan **`PDFGenerator`**: Enkapsulasi layanan eksternal dan utilitas sesuai prinsip *Dependency Inversion Principle (DIP)* dan Taktik M1.

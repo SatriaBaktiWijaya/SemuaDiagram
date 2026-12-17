@@ -1,29 +1,25 @@
 # 01. Use Case Diagram — Sistem Informasi PT Alexander Cipta Karya
 
-Diagram Use Case ini memodelkan fungsionalitas sistem informasi Work Order dan Tracking Progress PT Alexander Cipta Karya (SRS-BUBUT) berdasarkan Bab 3.1, Bab 3.1.1, dan Bab 3.2 dokumen SRS.
+Diagram Use Case ini memodelkan 7 fungsionalitas utama (`UC-01` s.d. `UC-07`) Sistem Informasi Work Order dan Tracking Progress PT Alexander Cipta Karya (SRS-BUBUT) berdasarkan **Tabel 4.1 (Pemetaan FR ke Use Case)**, **Tabel 4.2 (Matriks Use Case)**, dan **Bab 4.2 (Pemodelan Analisis)** dokumen SRS terbaru.
+
+> **Sinkronisasi Terbaru:**
+> - **Admin** terhubung ke `UC-03: Mengelola Progress` untuk peran verifikasi dan penyelesaian akhir (*end progress*).
+> - Arah relasi `<<extend>>` diperbaiki dari use case perluasan (`UC-05: Mencari Work Order`) menuju use case dasar (`UC-02: Melakukan CRUD Work Order`).
+> - Fitur konsultasi internal/langsung telah dihapus sesuai Revisi K; pengiriman tautan pelacakan melalui **Send Gateway API** (`FR-010`) dipetakan pada `UC-06: Mengenerate QR Code` (`<<include>>` dari `UC-02`).
 
 ---
 
-## 🎯 Mengapa Stickman Sangat Penting di Use Case?
-Secara standar UML, aktor dalam Use Case Diagram **wajib digambarkan dengan figur orang / stickman** (*stick figure*). 
-
-Di **Draw.io**, Anda memiliki **2 Cara Terbaik** untuk memunculkan Stickman secara otomatis:
-1. **Opsi 1 (Format PlantUML Draw.io - PALING DIREKOMENDASIKAN)**: Langsung menghasilkan bentuk objek Stickman vektor bawaan Draw.io 100% presisi.
-2. **Opsi 2 (Format Mermaid `usecase-beta`)**: Sintaks resmi Mermaid terbaru khusus Use Case dengan keyword `actor` (menghasilkan stickman).
-3. **Opsi 3 (Format Mermaid `flowchart` dengan Person Shape)**: Format flowchart alternatif.
-
----
-
-## 🌟 OPSI 1: Kode PlantUML (Langsung Jadi Stickman Asli di Draw.io)
-> **💡 Cara Pakai di Draw.io (Sangat Mudah):**
+## 🌟 OPSI 1: Kode PlantUML (Langsung Jadi Stickman Asli di Draw.io — Direkomendasikan)
+> **💡 Cara Pakai di Draw.io:**
 > 1. Buka [draw.io](https://app.diagrams.net/).
-> 2. Klik menu **Arrange** > **Insert** > **Advanced** > **PlantUML**.
+> 2. Klik menu **Arrange** > **Insert** > **Advanced** > **PlantUML...**.
 > 3. Salin (*copy*) kode di bawah ini dan tempel (*paste*), lalu klik **Insert**.
 > 4. Seluruh aktor otomatis berwujud **Stickman (UML Actor)** lengkap dengan oval use case dan panah `<<include>>` / `<<extend>>`.
 
 ```plantuml
 @startuml
 left to right direction
+skinparam shadowing false
 skinparam actorStyle awesome
 skinparam packageStyle rectangle
 skinparam usecase {
@@ -43,9 +39,8 @@ rectangle "Sistem Informasi Work Order & Tracking Progress\nPT Alexander Cipta K
   usecase "UC-03: Mengelola Progress" as UC3
   usecase "UC-04: Melihat Progress" as UC4
   usecase "UC-05: Mencari Work Order" as UC5
-  usecase "UC-06: Mengenerate QR (Inklusi)" as UC6
+  usecase "UC-06: Mengenerate QR Code" as UC6
   usecase "UC-07: Membuat Nota" as UC7
-  usecase "UC-08: Konsultasi via Send Gateway API" as UC8
 }
 
 Produksi --> UC1
@@ -53,6 +48,7 @@ Produksi --> UC3
 
 Admin --> UC1
 Admin --> UC2
+Admin --> UC3
 Admin --> UC5
 Admin --> UC7
 
@@ -61,7 +57,6 @@ Marketing --> UC2
 Marketing --> UC5
 
 Customer --> UC4
-Customer --> UC8
 
 UC2 ..> UC6 : <<include>>
 UC5 ..> UC2 : <<extend>>
@@ -93,11 +88,11 @@ usecase-beta
         UC5("UC-05: Mencari Work Order")
         UC6("UC-06: Mengenerate QR Code")
         UC7("UC-07: Membuat Nota")
-        UC8("UC-08: Konsultasi via Send Gateway API")
     end
 
     Admin --> UC1
     Admin --> UC2
+    Admin --> UC3
     Admin --> UC5
     Admin --> UC7
 
@@ -109,20 +104,18 @@ usecase-beta
     Produksi --> UC3
 
     Customer --> UC4
-    Customer --> UC8
 
     UC2 ..> : include UC6
-    UC2 ..> : extend UC5
+    UC5 ..> : extend UC2
 ```
 
 ---
 
-## 🌟 OPSI 3: Kode Mermaid Flowchart (Versi Visual dengan Ikon Stickman)
-Jika Anda tetap ingin menggunakan format `flowchart` Mermaid:
+## 🌟 OPSI 3: Kode Mermaid Flowchart (Versi Visual dengan Ikon Orang)
 
 ```mermaid
 flowchart LR
-    %% Definisi Aktor dengan Ikon Orang (Stickman Visual)
+    %% Definisi Aktor
     subgraph Kiri [" "]
         direction TB
         Produksi["👤<br/><b>Produksi</b><br/>(45 Pengguna)"]
@@ -142,9 +135,8 @@ flowchart LR
         UC3(["UC-03: Mengelola Progress"])
         UC4(["UC-04: Melihat Progress"])
         UC5(["UC-05: Mencari Work Order"])
-        UC6(["UC-06: Mengenerate QR (Inklusi)"])
+        UC6(["UC-06: Mengenerate QR Code"])
         UC7(["UC-07: Membuat Nota"])
-        UC8(["UC-08: Konsultasi via Send Gateway API"])
     end
 
     %% Relasi Aktor ke Use Case
@@ -153,6 +145,7 @@ flowchart LR
 
     Admin --- UC1
     Admin --- UC2
+    Admin --- UC3
     Admin --- UC5
     Admin --- UC7
 
@@ -161,11 +154,10 @@ flowchart LR
     Marketing --- UC5
 
     Customer --- UC4
-    Customer --- UC8
 
     %% Relasi Antar Use Case (Include & Extend)
-    UC2 -.->|&lt;&lt;extend&gt;&gt;| UC5
     UC2 -.->|&lt;&lt;include&gt;&gt;| UC6
+    UC5 -.->|&lt;&lt;extend&gt;&gt;| UC2
 
     %% Styling
     classDef actorStyle fill:#E3F2FD,stroke:#1565C0,stroke-width:2px,color:#0D47A1,font-size:13px;
@@ -174,31 +166,21 @@ flowchart LR
     classDef systemStyle fill:#FAFAFA,stroke:#90A4AE,stroke-width:2px,color:#37474F;
 
     class Produksi,Customer,Admin,Marketing actorStyle;
-    class UC1,UC2,UC3,UC4,UC7,UC8 usecaseStyle;
+    class UC1,UC2,UC3,UC4,UC7 usecaseStyle;
     class UC5,UC6 includeStyle;
     class Sistem systemStyle;
 ```
 
 ---
 
-## 💡 Trik Cepat Mengubah Box Menjadi Stickman Langsung di Draw.io:
-Jika Anda sudah terlanjur mengimpor diagram berwujud kotak di Draw.io dan ingin mengubahnya menjadi Stickman dalam 2 detik:
-1. Klik kotak aktor (misal kotak **Admin**).
-2. Di toolbar sebelah kiri draw.io, cari kategori bentuk **UML**.
-3. **Tarik (*drag*)** bentuk **Actor (Stickman)** dari panel kiri dan lepaskan tepat di atas kotak Admin yang ingin diganti, atau klik tombol **Edit Shape / Replace Shape** pada panel Format kanan.
-4. Kotak seketika berubah menjadi stickman tanpa merusak garis penghubung (*connectors*).
+## Matriks Pemetaan Use Case dan Aktor (Berdasarkan Tabel 4.1 & Tabel 4.2 SRS)
 
----
-
-## Matriks Pemetaan Use Case dan Aktor (Berdasarkan SRS 3.1.1)
-
-| No | Nama Use Case | Admin | Marketing | Produksi | Pelanggan | Keterangan Hubungan |
-|:--:|:---|:---:|:---:|:---:|:---:|:---|
-| **UC-01** | Melakukan Login | **X** | **X** | **X** | - | Otentikasi hak akses sesuai peran (*role-based*) |
-| **UC-02** | Melakukan CRUD Work Order | **X** | **X** | - | - | Buat, ubah, hapus, dan lihat data pesanan kerja (termasuk auto trigger QR di awal) |
-| **UC-03** | Mengelola Progress | - | - | **X** | - | Update tahapan kerja & upload bukti foto dokumentasi |
-| **UC-04** | Melihat Progress | - | - | - | **X** | Tracking langsung via QR Code / URL unik tanpa login |
-| **UC-05** | Mencari Work Order | **X** | **X** | - | - | `<<extend>>` dari CRUD Work Order (pencarian kata kunci) |
-| **UC-06** | Mengenerate QR (Inklusi) | - | - | - | - | `<<include>>` otomatis dipicu sistem 1 kali saat Work Order baru dibuat |
-| **UC-07** | Membuat Nota | **X** | - | - | - | Khusus Admin setelah pekerjaan selesai / masuk tahap bayar |
-| **UC-08** | Konsultasi via Send Gateway API | - | - | - | **X** | Tombol penghubung ke layanan pesan resmi perusahaan via Send Gateway API (FR-007) |
+| Kode UC | Kode FR | Nama Use Case | Admin | Marketing | Produksi | Pelanggan | Keterangan Hubungan |
+|:---:|:---:|:---|:---:|:---:|:---:|:---:|:---|
+| **UC-01** | FR-002 | Melakukan Login | **X** | **X** | **X** | - | Otentikasi hak akses sesuai peran (*role-based*) |
+| **UC-02** | FR-003 | Melakukan CRUD Work Order | **X** | **X** | - | - | Tambah, ubah, hapus, dan lihat data pesanan kerja |
+| **UC-03** | FR-004, FR-005 | Mengelola Progress | **X** | - | **X** | - | Produksi memperbarui progres & foto; Admin melakukan *end progress* |
+| **UC-04** | FR-006, FR-008 | Melihat Progress | - | - | - | **X** | Pelanggan melihat progres/nota & mengunggah bukti pembayaran via QR/tautan tanpa login |
+| **UC-05** | FR-007 | Mencari Work Order | **X** | **X** | - | - | `<<extend>>` menuju `UC-02` (pencarian kata kunci ID WO / nama pelanggan) |
+| **UC-06** | FR-001, FR-010 | Mengenerate QR Code | **X** | **X** | - | - | `<<include>>` otomatis dari `UC-02` saat WO baru dibuat + pengiriman tautan via Send Gateway API |
+| **UC-07** | FR-009 | Membuat Nota | **X** | - | - | - | Admin membuat nota pembayaran (PDF/cetak) dan memvalidasi bukti pembayaran pelanggan |

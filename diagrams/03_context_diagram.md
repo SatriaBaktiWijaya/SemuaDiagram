@@ -1,11 +1,12 @@
 # 03. Context Diagram (Diagram Konteks / DFD Level 0) — Sistem Informasi PT Alexander Cipta Karya
 
-Diagram Konteks (*Context Diagram* / DFD Level 0) ini menggambarkan batasan sistem (*system boundary*), seluruh terminator yang berinteraksi langsung dengan sistem, serta aliran data masuk (*input*) dan aliran informasi keluar (*output*) sesuai Bab 1.2, Bab 4.1, dan Bab 4.2 dokumen SRS.
+Diagram Konteks (*Context Diagram* / DFD Level 0) ini menggambarkan batasan sistem (*system boundary*), seluruh terminator yang berinteraksi langsung dengan sistem, serta aliran data masuk (*input*) dan aliran informasi keluar (*output*) sesuai **Bab 1.2**, **Subbab 1.3.2**, **Tabel 1.1**, **Bab 4.5**, dan **Tabel 5.2** dokumen SRS terbaru.
 
-Entitas di luar sistem dipisahkan secara tegas ke dalam **3 kelompok independen**:
-1. **Pengguna Internal**: Karyawan internal perusahaan (*Admin, Marketing, Produksi*).
-2. **Pengguna Eksternal**: Pengguna manusia dari pihak luar (*Pelanggan / Customer*).
-3. **Layanan Eksternal (*External Service*)**: Layanan pihak ketiga (*Send Gateway API*) untuk integrasi pengiriman pesan dan notifikasi resmi perusahaan.
+> **Sinkronisasi Terbaru:**
+> - **Operator Produksi**: Aliran *Konfirmasi Penyelesaian Pekerjaan* dihapus (dipindahkan menjadi *End Progress* oleh Admin).
+> - **Admin Bengkel**: Ditambahkan aliran masuk *Konfirmasi Penyelesaian Akhir (End Progress)* & *Keputusan Validasi Bukti Pembayaran (DP / Lunas / Ditolak)*, serta aliran keluar *Riwayat Progres & Foto Dokumentasi* & *Data Nota & Berkas Bukti Pembayaran Pelanggan*.
+> - **Pelanggan / Customer**: Fitur konsultasi/bantuan langsung dihapus (Revisi F & K, Subbab 1.3.2); digantikan dengan aliran masuk *Berkas Bukti Pembayaran* serta aliran keluar *Tautan Pelacakan Pesanan (via Send Gateway API)* dan *Status Validasi Pembayaran*.
+> - Tata letak menggunakan **`flowchart LR`** agar seluruh label panah terpisah rapi dan **tidak saling bertumpuk** saat diimpor ke Draw.io.
 
 ---
 
@@ -18,46 +19,48 @@ Entitas di luar sistem dipisahkan secara tegas ke dalam **3 kelompok independen*
 > 4. Klik **Insert**.
 
 ```mermaid
-flowchart TB
-    %% 1. Kelompok Pengguna Internal Perusahaan
+flowchart LR
+    %% 1. Kelompok Pengguna Internal Perusahaan (Kiri)
     subgraph Pengguna_Internal ["Pengguna Internal Perusahaan"]
+        direction TB
         Admin["Admin Bengkel"]
         Marketing["Tim Marketing"]
         Produksi["Operator Produksi"]
     end
 
-    %% 2. Kelompok Pengguna Eksternal (Manusia)
-    subgraph Pengguna_Eksternal ["Pengguna Eksternal"]
-        Pelanggan["Pelanggan / Customer"]
-    end
-
-    %% 3. Kelompok Layanan Eksternal (Sistem Pihak Ketiga)
-    subgraph Layanan_Eksternal ["Layanan Eksternal (Third-Party Gateway)"]
-        SendGatewayAPI["Send Gateway API<br/>(Layanan Eksternal Gateway Notifikasi & Pesan)"]
-    end
-
-    %% Entitas Sentral (Sistem)
+    %% Entitas Sentral (Tengah)
     SistemCentral(("0.0<br/><b>Sistem Informasi Work Order<br/>& Tracking Progress</b><br/>PT Alexander Cipta Karya"))
 
-    %% Aliran Data Admin
-    Admin -->|1. Data Login Kredensial<br/>2. Data Pengelolaan WO (CRUD)<br/>3. Kata Kunci Pencarian WO<br/>4. Data Rincian Biaya & Konfirmasi Nota| SistemCentral
-    SistemCentral -->|1. Status Login & Hak Akses<br/>2. Daftar & Detail Data WO<br/>3. Hasil Filter Pencarian WO<br/>4. Dokumen Nota Pembayaran (PDF/Print)| Admin
+    %% 2 & 3. Kelompok Eksternal (Kanan)
+    subgraph Pihak_Eksternal ["Pengguna & Layanan Eksternal"]
+        direction TB
+        subgraph Pengguna_Eksternal ["Pengguna Eksternal"]
+            Pelanggan["Pelanggan / Customer"]
+        end
+        subgraph Layanan_Eksternal ["Layanan Eksternal (Third-Party Gateway)"]
+            SendGatewayAPI["Send Gateway API<br/>(Gateway Pengiriman Tautan Pelacakan)"]
+        end
+    end
 
-    %% Aliran Data Marketing
-    Marketing -->|1. Data Login Kredensial<br/>2. Data Pelanggan & WO Baru/Edit<br/>3. Kata Kunci Pencarian WO| SistemCentral
-    SistemCentral -->|1. Status Login & Hak Akses<br/>2. Daftar & Detail Data WO<br/>3. Berkas Gambar / Link QR Code Tracking| Marketing
+    %% Aliran Data Admin Bengkel
+    Admin -->|"1. Kredensial Login<br/>2. Data WO (CRUD) & Kata Kunci Cari<br/>3. Konfirmasi End Progress<br/>4. Rincian Biaya & Pembuatan Nota<br/>5. Validasi Bukti Bayar (DP/Lunas/Ditolak)"| SistemCentral
+    SistemCentral -->|"1. Status Login & Hak Akses<br/>2. Daftar, Detail & Hasil Pencarian WO<br/>3. Riwayat Progres & Foto Dokumentasi<br/>4. Nota (PDF/Print) & Bukti Bayar Pelanggan"| Admin
 
-    %% Aliran Data Produksi
-    Produksi -->|1. Data Login Kredensial<br/>2. Pembaruan Status Progres Kerja<br/>3. Berkas Foto / Dokumentasi Pengerjaan<br/>4. Konfirmasi Penyelesaian Pekerjaan| SistemCentral
-    SistemCentral -->|1. Status Login & Hak Akses<br/>2. Daftar WO yang Sedang Dikerjakan<br/>3. Notifikasi Berhasil Update Progres| Produksi
+    %% Aliran Data Tim Marketing
+    Marketing -->|"1. Kredensial Login<br/>2. Data Pelanggan & WO Baru/Edit<br/>3. Kata Kunci Pencarian WO"| SistemCentral
+    SistemCentral -->|"1. Status Login & Hak Akses<br/>2. Daftar & Detail Data WO<br/>3. Berkas Gambar / Link QR Tracking"| Marketing
+
+    %% Aliran Data Operator Produksi
+    Produksi -->|"1. Kredensial Login<br/>2. Pembaruan Status Progres Kerja<br/>3. Berkas Foto / Dokumentasi Pengerjaan"| SistemCentral
+    SistemCentral -->|"1. Status Login & Hak Akses<br/>2. Daftar WO yang Sedang Dikerjakan<br/>3. Notifikasi Berhasil Update Progres"| Produksi
 
     %% Aliran Data Pelanggan (Pengguna Eksternal)
-    Pelanggan -->|1. Scan QR Code Tracking / Akses URL Unik<br/>2. Permintaan Konsultasi / Bantuan Pesanan| SistemCentral
-    SistemCentral -->|1. Informasi Status Progres Terkini & Foto Dokumentasi<br/>2. Tampilan Rincian Biaya & Nota Pembayaran<br/>3. Tautan Akses Gateway Pesan Bantuan| Pelanggan
+    Pelanggan -->|"1. Scan QR Code / Akses URL Pelacakan<br/>2. Berkas Bukti Pembayaran"| SistemCentral
+    SistemCentral -->|"1. Tautan Pelacakan (via Send Gateway API)<br/>2. Status Progres Terkini & Foto Dokumentasi<br/>3. Rincian Biaya, Nota & Status Validasi Bayar"| Pelanggan
 
     %% Aliran Layanan Eksternal (Send Gateway API)
-    SistemCentral -->|1. Parameter Payload Pesan (No. Tujuan, ID WO, Teks Pesan)<br/>2. Request Pengiriman Pesan Gateway| SendGatewayAPI
-    SendGatewayAPI -->|1. Respon Status Pengiriman Gateway (Success / Failed)<br/>2. Delivery Receipt Status Callback| SistemCentral
+    SistemCentral -->|"Request Pengiriman Tautan Tracking<br/>(No. Telp Pelanggan, URL Pelacakan)"| SendGatewayAPI
+    SendGatewayAPI -->|"Respon Status Pengiriman<br/>(Success / Failed / Timeout)"| SistemCentral
 
     %% Styling Warna dan Bentuk
     classDef systemProcess fill:#E3F2FD,stroke:#1565C0,stroke-width:3px,font-size:14px,color:#0D47A1;
@@ -79,20 +82,20 @@ flowchart TB
 
 | Entitas Asal | Kelompok Entitas | Nama Aliran Data (*Data Input*) | Deskripsi / Parameter Data |
 |:---|:---|:---|:---|
-| **Admin** | Pengguna Internal | Kredensial Login | `username`, `password` |
-| | | Input/Update Data Work Order | `id_pelanggan`, `nama_barang`, `spesifikasi_barang`, `jumlah`, `status_wo` |
-| | | Kata Kunci Pencarian | Parameter teks (Nomor ID WO atau Nama Pelanggan) |
-| | | Data Biaya & Konfirmasi Nota | `id_work_order`, `rincian_biaya`, status penerbitan tagihan |
-| **Marketing** | Pengguna Internal | Kredensial Login | `username`, `password` |
-| | | Pembuatan Work Order Baru | Data identitas pemesan (`nama`, `no_telp`, `alamat`), instruksi pesanan bubut |
-| | | Kata Kunci Pencarian | Parameter teks pencarian pesanan |
-| **Produksi** | Pengguna Internal | Kredensial Login | `username`, `password` |
-| | | Update Status Pengerjaan | `id_work_order`, `status_progres` (Received/Process/Finished), catatan teknis |
-| | | Dokumentasi Pengerjaan | File unggahan foto/dokumen kondisi riil barang pengerjaan |
-| | | Konfirmasi Penyelesaian | Aksi validasi status final pekerjaan bubut telah selesai |
-| **Pelanggan** | Pengguna Eksternal | Token / Scan QR Code | String URL unik atau token ID Work Order hasil pindai kamera |
-| | | Permintaan Konsultasi Gateway | Pemicu (*event*) klik tombol penghubung pesan resmi bantuan pelanggan |
-| **Send Gateway API** | Layanan Eksternal | Respon Status Pengiriman | Callback kode status HTTP/API (terkirim, tertunda, gagal kirim) |
+| **Admin Bengkel** | Pengguna Internal | Kredensial Login | `username`, `password` |
+| | | Input/Update/Hapus Work Order & Pencarian | Data pelanggan, item barang, `status_wo`, kata kunci pencarian |
+| | | Konfirmasi Penyelesaian Akhir (*End Progress*) | Verifikasi kelengkapan hasil Produksi dan pengesahan `status_wo = Selesai` |
+| | | Data Rincian Biaya & Pembuatan Nota | `id_work_order`, `rincian_biaya` (Text), konfirmasi penerbitan nota |
+| | | Keputusan Validasi Bukti Pembayaran | Keputusan validasi bukti transfer pelanggan (`DP`, `Lunas`, atau `Ditolak`) |
+| **Tim Marketing** | Pengguna Internal | Kredensial Login | `username`, `password` |
+| | | Pembuatan / Pembaruan Work Order | Data pelanggan (`nama`, `nomor_telepon`, `alamat`), item barang pesanan |
+| | | Kata Kunci Pencarian WO | Parameter teks pencarian (ID WO / Nama Pelanggan) |
+| **Operator Produksi** | Pengguna Internal | Kredensial Login | `username`, `password` |
+| | | Pembaruan Status Progres Kerja | `id_work_order`, `status_progres` (`Antrean`/`Proses`/`Selesai`), catatan pengerjaan |
+| | | Dokumentasi Pengerjaan | Berkas foto/dokumen kondisi fisik pengerjaan barang |
+| **Pelanggan** | Pengguna Eksternal | Scan QR Code / Akses URL Pelacakan | Parameter `qr_token` unik tanpa perlu login |
+| | | Berkas Bukti Pembayaran | File unggahan bukti transfer pembayaran (termasuk unggah ulang jika ditolak) |
+| **Send Gateway API** | Layanan Eksternal | Respon Status Pengiriman | Status callback HTTP/API (`Success`, `Failed`, atau `Timeout`) |
 
 ---
 
@@ -100,14 +103,17 @@ flowchart TB
 
 | Entitas Tujuan | Kelompok Entitas | Nama Aliran Data (*Data Output*) | Deskripsi / Manfaat Informasi |
 |:---|:---|:---|:---|
-| **Admin** | Pengguna Internal | Info Autentikasi & Dashboard | Notifikasi status berhasil masuk sistem dan menu navigasi kerja |
-| | | Data Lengkap Work Order | Daftar pesanan aktif, arsip pesanan, serta riwayat progres bengkel |
-| | | Dokumen Nota Pembayaran | File PDF nota tagihan resmi yang siap dicetak untuk diserahkan ke pelanggan |
-| **Marketing** | Pengguna Internal | Gambar & Tautan QR Code | File QR Code yang siap dibagikan ke pelanggan untuk tracking mandiri |
-| | | Status & Progres Pesanan | Informasi terkini mengenai pesanan pelanggan untuk koordinasi pelayanan |
-| **Produksi** | Pengguna Internal | Daftar Tugas Work Order | Antrean pekerjaan mesin bubut yang siap diproses beserta spesifikasi teknis |
-| | | Notifikasi Sukses Update | Konfirmasi bahwa foto progres berhasil disimpan ke server |
-| **Pelanggan** | Pengguna Eksternal | Halaman Tracking Progres | Status pengerjaan terkini, tanggal update, dan foto dokumentasi bengkel |
-| | | Tampilan Rincian Biaya | Detail biaya pengerjaan dan status pembayaran tagihan |
-| | | Tautan Layanan Bantuan | Tautan integrasi menuju kontak resmi perusahaan melalui Send Gateway API |
-| **Send Gateway API** | Layanan Eksternal | Payload Pengiriman Pesan | Nomor tujuan, format teks notifikasi pesanan, dan ID Work Order terkait |
+| **Admin Bengkel** | Pengguna Internal | Status Login & Dashboard | Otorisasi sesi sesuai peran Admin |
+| | | Daftar, Detail & Hasil Pencarian WO | Data pesanan aktif dan arsip |
+| | | Riwayat Progres & Foto Dokumentasi | Bahan verifikasi untuk pengesahan *end progress* (Tabel 5.2 No. 2) |
+| | | Dokumen Nota (PDF/Print) & Bukti Bayar Pelanggan | Faktur tagihan resmi serta berkas bukti transfer untuk divalidasi |
+| **Tim Marketing** | Pengguna Internal | Status Login & Dashboard | Otorisasi sesi sesuai peran Marketing |
+| | | Daftar & Detail Data WO | Informasi pesanan untuk koordinasi pelayanan pelanggan |
+| | | Berkas Gambar / Link QR Code Tracking | QR Code siap unduh/salin manual (fallback jika API gagal) |
+| **Operator Produksi** | Pengguna Internal | Status Login & Dashboard | Otorisasi sesi sesuai peran Produksi |
+| | | Daftar WO yang Sedang Dikerjakan | Antrean tugas pengerjaan barang di bengkel |
+| | | Notifikasi Berhasil Update Progres | Konfirmasi penyimpanan catatan & foto progres |
+| **Pelanggan** | Pengguna Eksternal | Tautan Pelacakan Pesanan | Link pelacakan pesanan yang dikirim melalui Send Gateway API |
+| | | Status Progres Terkini & Foto Dokumentasi | Transparansi perkembangan pengerjaan barang tanpa login |
+| | | Rincian Biaya, Nota & Status Validasi Pembayaran | Detail tagihan serta status validasi (`Belum Bayar`/`Menunggu Validasi`/`DP`/`Lunas`/`Ditolak`) |
+| **Send Gateway API** | Layanan Eksternal | Request Pengiriman Tautan Pelacakan | Payload nomor telepon pelanggan dan URL tracking berisi `qr_token` |

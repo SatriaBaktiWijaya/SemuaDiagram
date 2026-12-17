@@ -1,8 +1,8 @@
-# Activity Diagram: Mencari Work Order (SRS 3.3.5)
+# Activity Diagram: Mencari Work Order (SRS 4.3.5 / Gambar 4.9)
 
 > **Cara Pakai di Draw.io (Hasil Asli UML Swimlane):**
 > 1. Buka [draw.io](https://app.diagrams.net/).
-> 2. Klik menu **Arrange** > **Insert** > **Advanced** > **PlantUML**.
+> 2. Klik menu **Arrange** > **Insert** > **Advanced** > **PlantUML...**.
 > 3. Salin kode di bawah ini, tempel (*paste*), lalu klik **Insert**.
 
 ```plantuml
